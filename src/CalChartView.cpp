@@ -97,12 +97,12 @@ bool CalChartView::OnCreate(wxDocument* doc, long WXUNUSED(flags))
     mShow = static_cast<CalChartDoc*>(doc);
     mShow->SetCurrentSheet(0);
     auto& config = mShow->GetConfiguration();
-    mFrame = new CalChartFrame(doc, this, config, wxStaticCast(wxGetApp().GetTopWindow(), wxDocParentFrame),
+    (void)new CalChartFrame(doc, this, config, wxStaticCast(wxGetApp().GetTopWindow(), wxDocParentFrame),
         wxPoint(config.Get_FieldFramePositionX(), config.Get_FieldFramePositionY()),
         wxSize(static_cast<int>(config.Get_FieldFrameWidth()), static_cast<int>(config.Get_FieldFrameHeight())));
 
     UpdateBackgroundImages();
-    mFrame->Show(true);
+    GetFrame()->Show(true);
     Activate(true);
     return true;
 }
@@ -137,16 +137,16 @@ void CalChartView::OnUpdate(wxView* WXUNUSED(sender), wxObject* hint)
         CalChartDoc* show = static_cast<CalChartDoc*>(GetDocument());
 
         // Set up everything else
-        OnWizardSetup(*show, mFrame);
+        OnWizardSetup(*show, GetFrame());
 
         // make the show modified so it gets repainted
         show->Modify(true);
     }
     UpdateBackgroundImages();
 
-    if (mFrame) {
-        mFrame->OnUpdate();
-        mFrame->Refresh();
+    if (auto* frame = dynamic_cast<CalChartFrame*>(GetFrame()); frame) {
+        frame->OnUpdate();
+        frame->Refresh();
     }
 }
 
@@ -156,18 +156,17 @@ auto CalChartView::OnClose(bool deleteWindow) -> bool
     if (!wxView::OnClose(deleteWindow)) {
         return false;
     }
-    if (!GetDocument()->Close()) {
-        return false;
-    }
 
     Activate(false);
 
     // notify the frame to clean things up.
-    mFrame->OnClose();
+    if (auto* frame = dynamic_cast<CalChartFrame*>(GetFrame()); frame) {
+        frame->OnClose();
+    }
 
     if (deleteWindow) {
         GetFrame()->Destroy();
-        SetFrame(NULL);
+        SetFrame(nullptr);
     }
     return true;
 }
@@ -506,7 +505,12 @@ auto CalChartView::GetAnimationBeatForCurrentSheet() const -> CalChart::Beats
     return mShow->GetAnimationBeatForCurrentSheet();
 }
 
-void CalChartView::OnSetMedia() { mFrame->OnSetMedia(); }
+void CalChartView::OnSetMedia()
+{
+    if (auto* frame = dynamic_cast<CalChartFrame*>(GetFrame()); frame) {
+        frame->OnSetMedia();
+    }
+}
 
 void CalChartView::GoToSheet(size_t which)
 {

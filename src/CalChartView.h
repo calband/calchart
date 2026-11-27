@@ -210,7 +210,6 @@ public:
 private:
     void UpdateBackgroundImages();
 
-    CalChartFrame* mFrame{};
     CalChartDoc* mShow{};
     // a cached version of the sheet background images for convenience.
     BackgroundImages mBackgroundImages;
