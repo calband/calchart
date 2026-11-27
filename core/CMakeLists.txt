@@ -94,6 +94,7 @@ add_library(
   CalChartUtils.cpp
   e7_transition_solver.cpp
   e7_transition_solver.h
+  e7_transition_solver_internal.h
   linmath.h
   parse.h
   prolog0.h
@@ -115,8 +116,10 @@ SetupCompilerForTarget(calchart_core)
 if(CORE_WARNINGS_AS_ERRORS)
   if(NOT MSVC)
     target_compile_options(calchart_core PRIVATE -Werror)
+    set(_generated_warnings_as_errors_off "-Wno-error")
   else()
     target_compile_options(calchart_core PRIVATE /WX)
+    set(_generated_warnings_as_errors_off "/WX-")
   endif()
   
   # Exclude auto-generated Flex/Bison files from warnings-as-errors
@@ -124,8 +127,9 @@ if(CORE_WARNINGS_AS_ERRORS)
     ${BISON_calchart_core_parser_OUTPUTS}
     ${FLEX_calchart_core_lexer_OUTPUTS}
     PROPERTIES
-    COMPILE_FLAGS "-Wno-error"
+    COMPILE_FLAGS "${_generated_warnings_as_errors_off}"
   )
+  unset(_generated_warnings_as_errors_off)
 endif()
 
 # this is a hack to get contgram to build

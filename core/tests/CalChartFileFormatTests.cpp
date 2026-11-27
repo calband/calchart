@@ -5,21 +5,9 @@
 TEST_CASE("Basics", "CalChartParser")
 {
 
-    auto a = std::vector<std::byte>{
-        std::byte{ 0 },
-        std::byte{ 1 },
-        std::byte{ 2 },
-        std::byte{ 3 },
-        std::byte{ 4 },
-        std::byte{ 5 },
-        std::byte{ 6 },
-        std::byte{ 7 },
-        std::byte{ 8 },
-        std::byte{ 9 },
-        std::byte{ 10 },
-        std::byte{ 11 },
-        std::byte{ 12 }
-    };
+    auto a = std::vector<std::byte>{ std::byte{ 0 }, std::byte{ 1 }, std::byte{ 2 }, std::byte{ 3 }, std::byte{ 4 },
+        std::byte{ 5 }, std::byte{ 6 }, std::byte{ 7 }, std::byte{ 8 }, std::byte{ 9 }, std::byte{ 10 },
+        std::byte{ 11 }, std::byte{ 12 } };
 
     auto reader = CalChart::Reader({ a.data(), a.size() });
     CHECK(reader.Peek<uint16_t>() == 0x0001);
@@ -33,8 +21,7 @@ TEST_CASE("Basics", "CalChartParser")
     CHECK(reader.Get<uint32_t>() == 0x08090a0b);
 }
 
-template <typename T>
-void TestSerialize()
+template <typename T> void TestSerialize()
 {
     auto uut = std::vector<std::byte>{};
     auto value = static_cast<T>(rand() - rand());
@@ -45,8 +32,7 @@ void TestSerialize()
     CHECK(reader.size() == 0);
 }
 
-template <typename T>
-void TestSerializeVector(int num)
+template <typename T> void TestSerializeVector(int num)
 {
     auto uut = std::vector<std::byte>{};
     auto data = std::vector<T>{};
@@ -81,4 +67,13 @@ TEST_CASE("Advanced", "CalChartParser")
         TestSerializeVector<int32_t>(10);
         TestSerializeVector<float>(10);
     }
+}
+
+TEST_CASE("Append single bytes", "CalChartParser")
+{
+    auto bytes = std::vector<std::byte>{};
+    CalChart::Parser::Append(bytes, uint8_t{ 0xff });
+    CalChart::Parser::Append(bytes, char{ 'A' });
+    CalChart::Parser::Append(bytes, std::byte{ 0 });
+    CHECK(bytes == std::vector<std::byte>{ std::byte{ 0xff }, std::byte{ 'A' }, std::byte{ 0 } });
 }
