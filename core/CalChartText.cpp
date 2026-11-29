@@ -67,13 +67,14 @@ Textline ParseTextLine(std::string line)
         // first take care of any tabs
         if (line.at(0) == '\t') {
             if (line.length() > 1) {
-                result.chunks.push_back(TabChunk{});
+                result.chunks.emplace_back(std::in_place_type<TabChunk>);
             }
             line.erase(0, 1);
             continue;
         }
         // now check to see if we have any special person marks
-        if ((line.length() >= 3) && (line.at(0) == '\\') && ((tolower(line.at(1)) == 'p') || (tolower(line.at(1)) == 's'))) {
+        if ((line.length() >= 3) && (line.at(0) == '\\')
+            && ((tolower(line.at(1)) == 'p') || (tolower(line.at(1)) == 's'))) {
             auto new_text = TextChunk{ "", PSFONT::SYMBOL };
             if (tolower(line.at(1)) == 'p') {
                 switch (tolower(line.at(2))) {
@@ -120,9 +121,11 @@ Textline ParseTextLine(std::string line)
         // now check to see if we have bold
         if ((line.length() >= 3) && (line.at(0) == '\\') && ((tolower(line.at(1)) == 'b'))) {
             if (tolower(line.at(2)) == 's') {
-                currfontnum = (currfontnum == PSFONT::NORM || currfontnum == PSFONT::BOLD) ? PSFONT::BOLD : PSFONT::BOLDITAL;
+                currfontnum
+                    = (currfontnum == PSFONT::NORM || currfontnum == PSFONT::BOLD) ? PSFONT::BOLD : PSFONT::BOLDITAL;
             } else if (tolower(line.at(2)) == 'e') {
-                currfontnum = (currfontnum == PSFONT::NORM || currfontnum == PSFONT::BOLD) ? PSFONT::NORM : PSFONT::ITAL;
+                currfontnum
+                    = (currfontnum == PSFONT::NORM || currfontnum == PSFONT::BOLD) ? PSFONT::NORM : PSFONT::ITAL;
             } else {
                 // code not recognized
                 throw std::runtime_error("Print continuity not recognized");
@@ -133,9 +136,11 @@ Textline ParseTextLine(std::string line)
         // now check to see if we have ital
         if ((line.length() >= 3) && (line.at(0) == '\\') && ((tolower(line.at(1)) == 'i'))) {
             if (tolower(line.at(2)) == 's') {
-                currfontnum = (currfontnum == PSFONT::NORM || currfontnum == PSFONT::ITAL) ? PSFONT::ITAL : PSFONT::BOLDITAL;
+                currfontnum
+                    = (currfontnum == PSFONT::NORM || currfontnum == PSFONT::ITAL) ? PSFONT::ITAL : PSFONT::BOLDITAL;
             } else if (tolower(line.at(2)) == 'e') {
-                currfontnum = (currfontnum == PSFONT::NORM || currfontnum == PSFONT::ITAL) ? PSFONT::NORM : PSFONT::BOLD;
+                currfontnum
+                    = (currfontnum == PSFONT::NORM || currfontnum == PSFONT::ITAL) ? PSFONT::NORM : PSFONT::BOLD;
             } else {
                 // code not recognized
                 throw std::runtime_error("Print continuity not recognized");
@@ -164,10 +169,7 @@ PrintContinuity::PrintContinuity(std::string const& number, std::string const& d
 
 auto PrintContinuity::toJSON() const -> nlohmann::json
 {
-    return nlohmann::json{
-        { "number", mNumber },
-        { "data", mOriginalLine }
-    };
+    return nlohmann::json{ { "number", mNumber }, { "data", mOriginalLine } };
 }
 
 auto PrintContinuityFromJSON(nlohmann::json const& json) -> PrintContinuity

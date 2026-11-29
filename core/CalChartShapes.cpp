@@ -236,9 +236,11 @@ namespace {
         -> std::vector<CalChart::Draw::DrawCommand>
     {
         auto pairs = CalChart::Ranges::adjacent_view<2>(segmentPoints);
-        return CalChart::Ranges::ToVector<CalChart::Draw::DrawCommand>(pairs | std::views::transform([](auto points) {
-            return CalChart::Draw::Line{ std::get<0>(points), std::get<1>(points) };
-        }));
+        auto result = std::vector<CalChart::Draw::DrawCommand>{};
+        for (auto const& [start, end] : pairs) {
+            result.emplace_back(CalChart::Draw::Line{ start, end });
+        }
+        return result;
     }
 
     auto GenerateCurve(std::vector<CalChart::Coord> const& segmentPoints) -> std::vector<CalChart::Draw::DrawCommand>

@@ -333,11 +333,11 @@ namespace Parser {
         d.insert(d.end(), std::begin(rawd), std::end(rawd));
     }
 
-    inline void Append(std::vector<std::byte>& d, uint8_t v) { d.insert(d.end(), static_cast<std::byte>(v)); }
+    inline void Append(std::vector<std::byte>& d, uint8_t v) { d.push_back(static_cast<std::byte>(v)); }
 
-    inline void Append(std::vector<std::byte>& d, char v) { d.insert(d.end(), static_cast<std::byte>(v)); }
+    inline void Append(std::vector<std::byte>& d, char v) { d.push_back(static_cast<std::byte>(v)); }
 
-    inline void Append(std::vector<std::byte>& d, std::byte v) { d.insert(d.end(), v); }
+    inline void Append(std::vector<std::byte>& d, std::byte v) { d.push_back(v); }
 
     inline void Append(std::vector<std::byte>& d, float v)
     {
