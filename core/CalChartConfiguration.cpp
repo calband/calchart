@@ -37,7 +37,8 @@ namespace CalChart {
 // Get/Set/ClearCachedConfigValue<T>
 //   Handles the caching behavior
 // Get, Clear and Set ConfigDetails are the primatives; do not use these directly.
-auto GetConfigDetailsKey(ConfigurationDetails const& details, std::string_view key, ConfigurationType const& defaultValue) -> ConfigurationType
+auto GetConfigDetailsKey(ConfigurationDetails const& details, std::string_view key,
+    ConfigurationType const& defaultValue) -> ConfigurationType
 {
     return details.Read(key, defaultValue);
 }
@@ -47,10 +48,7 @@ void SetConfigDetailsKey(ConfigurationDetails& details, std::string_view key, Co
     details.Write(key, value);
 }
 
-void ClearConfigDetailsKey(ConfigurationDetails& details, std::string_view key)
-{
-    details.Clear(key);
-}
+void ClearConfigDetailsKey(ConfigurationDetails& details, std::string_view key) { details.Clear(key); }
 
 // Get, Set, Clear Paths.  For Primative types, we call directly.  For more complicated types, like ColorWidth,
 // this will do "serialization" or a way to break the values down into constituent parts.
@@ -68,38 +66,33 @@ auto GetConfigPathKey(ConfigurationDetails const& details, std::string const& ke
         GetConfigDetailsKey(details, key, defaultValue));
 }
 
-template <typename T>
-void SetConfigPathKey(ConfigurationDetails& details, std::string const& key, T const& value)
+template <typename T> void SetConfigPathKey(ConfigurationDetails& details, std::string const& key, T const& value)
 {
     SetConfigDetailsKey(details, key, value);
 }
 
-template <typename T>
-void ClearConfigPathKey(ConfigurationDetails& details, std::string const& key)
+template <typename T> void ClearConfigPathKey(ConfigurationDetails& details, std::string const& key)
 {
     ClearConfigDetailsKey(details, key);
 }
 
 template <>
-auto GetConfigPathKey(ConfigurationDetails const& details, std::string const& key, ColorWidth_t const& defaultValue) -> ColorWidth_t
+auto GetConfigPathKey(ConfigurationDetails const& details, std::string const& key, ColorWidth_t const& defaultValue)
+    -> ColorWidth_t
 {
     auto wkey = key + "_Width";
-    return {
-        GetConfigPathKey(details, key, std::get<0>(defaultValue)),
-        GetConfigPathKey(details, wkey, std::get<1>(defaultValue))
-    };
+    return { GetConfigPathKey(details, key, std::get<0>(defaultValue)),
+        GetConfigPathKey(details, wkey, std::get<1>(defaultValue)) };
 }
 
-template <>
-void SetConfigPathKey(ConfigurationDetails& details, std::string const& key, ColorWidth_t const& value)
+template <> void SetConfigPathKey(ConfigurationDetails& details, std::string const& key, ColorWidth_t const& value)
 {
     auto wkey = key + "_Width";
     SetConfigPathKey(details, key, std::get<0>(value));
     SetConfigPathKey(details, wkey, std::get<1>(value));
 }
 
-template <>
-void ClearConfigPathKey<ColorWidth_t>(ConfigurationDetails& details, std::string const& key)
+template <> void ClearConfigPathKey<ColorWidth_t>(ConfigurationDetails& details, std::string const& key)
 {
     auto wkey = key + "_Width";
     ClearConfigPathKey<ColorWidth_t::first_type>(details, key);
@@ -107,7 +100,8 @@ void ClearConfigPathKey<ColorWidth_t>(ConfigurationDetails& details, std::string
 }
 
 template <>
-auto GetConfigPathKey(ConfigurationDetails const& details, std::string const& key, CalChart::ShowModeData_t const& defaultValue) -> CalChart::ShowModeData_t
+auto GetConfigPathKey(ConfigurationDetails const& details, std::string const& key,
+    CalChart::ShowModeData_t const& defaultValue) -> CalChart::ShowModeData_t
 {
     auto values = defaultValue;
     for (auto i = 0; i < CalChart::kShowModeValues; ++i) {
@@ -124,11 +118,11 @@ void SetConfigPathKey(ConfigurationDetails& details, std::string const& key, Cal
     }
 }
 
-template <>
-void ClearConfigPathKey<CalChart::ShowModeData_t>(ConfigurationDetails& details, std::string const& key)
+template <> void ClearConfigPathKey<CalChart::ShowModeData_t>(ConfigurationDetails& details, std::string const& key)
 {
     for (auto i = 0; i < CalChart::kShowModeValues; ++i) {
-        ClearConfigPathKey<CalChart::ShowModeData_t::value_type>(details, "SHOWMODES/" + key + "/" + CalChart::ShowModeKeys.at(i));
+        ClearConfigPathKey<CalChart::ShowModeData_t::value_type>(
+            details, "SHOWMODES/" + key + "/" + CalChart::ShowModeKeys.at(i));
     }
 }
 
@@ -155,8 +149,7 @@ void SetConfigValue(ConfigurationDetails& details, std::string const& key, T con
     SetConfigPathKey(details, key, value);
 }
 
-template <typename T>
-void ClearConfigValue(ConfigurationDetails& details, std::string const& key)
+template <typename T> void ClearConfigValue(ConfigurationDetails& details, std::string const& key)
 {
     ClearConfigPathKey<T>(details, key);
 }
@@ -164,7 +157,8 @@ void ClearConfigValue(ConfigurationDetails& details, std::string const& key)
 namespace {
 
     template <typename T, typename Key>
-    auto GetCachedConfigValue(std::optional<T>& cache, ConfigurationDetails const* details, Key const& key, T const& defaultValue)
+    auto GetCachedConfigValue(
+        std::optional<T>& cache, ConfigurationDetails const* details, Key const& key, T const& defaultValue)
     {
         if (details == nullptr) {
             return defaultValue;
@@ -176,40 +170,38 @@ namespace {
     }
 
     template <typename T, typename Key, typename Queue>
-    void SetCachedConfigValue(std::optional<T>& cache, Queue& writeQueue, Key const& key, T const& value, T const& defaultValue)
+    void SetCachedConfigValue(
+        std::optional<T>& cache, Queue& writeQueue, Key const& key, T const& value, T const& defaultValue)
     {
-        writeQueue[key] = [key, value, defaultValue](ConfigurationDetails& details) {
-            SetConfigValue<T>(details, key, value, defaultValue);
-        };
+        writeQueue[key] = [key, value, defaultValue](
+                              ConfigurationDetails& details) { SetConfigValue<T>(details, key, value, defaultValue); };
         cache = value;
     }
 
     template <typename T, typename Key, typename Queue>
     void ClearCachedConfigValue(std::optional<T>& cache, Queue& writeQueue, Key const& key, T const& defaultValue)
     {
-        writeQueue[key] = [key](ConfigurationDetails& details) {
-            ClearConfigValue<T>(details, key);
-        };
+        writeQueue[key] = [key](ConfigurationDetails& details) { ClearConfigValue<T>(details, key); };
         // have the cache act like we've loaded in this value already
         cache = defaultValue;
     }
 
 }
 
-#define IMPLEMENT_CONFIGURATION_FUNCTIONS(KeyName, Type, TheValue)                                   \
-    static const auto k##KeyName##Key = #KeyName;                                                    \
-    static const Type k##KeyName##Value = (TheValue);                                                \
-    auto Configuration::Get_##KeyName() const->Type                                                  \
-    {                                                                                                \
-        return GetCachedConfigValue(m##KeyName, mDetails.get(), k##KeyName##Key, k##KeyName##Value); \
-    }                                                                                                \
-    void Configuration::Set_##KeyName(Type const& v)                                                 \
-    {                                                                                                \
-        SetCachedConfigValue(m##KeyName, mWriteQueue, k##KeyName##Key, v, k##KeyName##Value);        \
-    }                                                                                                \
-    void Configuration::Clear_##KeyName()                                                            \
-    {                                                                                                \
-        ClearCachedConfigValue<Type>(m##KeyName, mWriteQueue, k##KeyName##Key, k##KeyName##Value);   \
+#define IMPLEMENT_CONFIGURATION_FUNCTIONS(KeyName, Type, TheValue)                                                     \
+    static const auto k##KeyName##Key = #KeyName;                                                                      \
+    static const Type k##KeyName##Value = (TheValue);                                                                  \
+    auto Configuration::Get_##KeyName() const->Type                                                                    \
+    {                                                                                                                  \
+        return GetCachedConfigValue(m##KeyName, mDetails.get(), k##KeyName##Key, k##KeyName##Value);                   \
+    }                                                                                                                  \
+    void Configuration::Set_##KeyName(Type const& v)                                                                   \
+    {                                                                                                                  \
+        SetCachedConfigValue(m##KeyName, mWriteQueue, k##KeyName##Key, v, k##KeyName##Value);                          \
+    }                                                                                                                  \
+    void Configuration::Clear_##KeyName()                                                                              \
+    {                                                                                                                  \
+        ClearCachedConfigValue<Type>(m##KeyName, mWriteQueue, k##KeyName##Key, k##KeyName##Value);                     \
     }
 
 IMPLEMENT_CONFIGURATION_FUNCTIONS(AutosaveInterval, long, 60);
@@ -253,7 +245,6 @@ IMPLEMENT_CONFIGURATION_FUNCTIONS(SLineRatio, double, 1.2);
 IMPLEMENT_CONFIGURATION_FUNCTIONS(ContRatio, double, 0.2);
 IMPLEMENT_CONFIGURATION_FUNCTIONS(ControlPointRatio, double, 0.45);
 
-IMPLEMENT_CONFIGURATION_FUNCTIONS(PrintContUseNewDraw, bool, true);
 IMPLEMENT_CONFIGURATION_FUNCTIONS(PrintContDotRatio, double, 1.0);
 IMPLEMENT_CONFIGURATION_FUNCTIONS(PrintContPLineRatio, double, 1.2);
 IMPLEMENT_CONFIGURATION_FUNCTIONS(PrintContSLineRatio, double, 1.2);
@@ -337,7 +328,8 @@ auto Configuration::GetColorPaletteColor(int which) const -> CalChart::Color
     if (which > CalChart::kNumberPalettes) {
         throw std::runtime_error("Error, exceeding kNumberPalettes size");
     }
-    return std::get<0>(GetCachedConfigValue(mColorPaletteColor.at(which), mDetails.get(), "PaletteColor" + std::to_string(which), ColorWidth_t{ CalChart::kPaletteColorDefault.at(which), 1 }));
+    return std::get<0>(GetCachedConfigValue(mColorPaletteColor.at(which), mDetails.get(),
+        "PaletteColor" + std::to_string(which), ColorWidth_t{ CalChart::kPaletteColorDefault.at(which), 1 }));
 }
 
 void Configuration::SetColorPaletteColor(int which, CalChart::Color const& color)
@@ -346,7 +338,8 @@ void Configuration::SetColorPaletteColor(int which, CalChart::Color const& color
         throw std::runtime_error("Error, exceeding kNumberPalettes size");
     }
     auto v = ColorWidth_t{ color, 1 };
-    SetCachedConfigValue(mColorPaletteColor.at(which), mWriteQueue, "PaletteColor" + std::to_string(which), v, ColorWidth_t{ CalChart::kPaletteColorDefault.at(which), 1 });
+    SetCachedConfigValue(mColorPaletteColor.at(which), mWriteQueue, "PaletteColor" + std::to_string(which), v,
+        ColorWidth_t{ CalChart::kPaletteColorDefault.at(which), 1 });
 }
 
 void Configuration::ClearColorPaletteColor(int which)
@@ -354,7 +347,8 @@ void Configuration::ClearColorPaletteColor(int which)
     if (which > CalChart::kNumberPalettes) {
         throw std::runtime_error("Error, exceeding kNumberPalettes size");
     }
-    ClearCachedConfigValue(mColorPaletteColor.at(which), mWriteQueue, "PaletteColor" + std::to_string(which), ColorWidth_t{ CalChart::kPaletteColorDefault.at(which), 1 });
+    ClearCachedConfigValue(mColorPaletteColor.at(which), mWriteQueue, "PaletteColor" + std::to_string(which),
+        ColorWidth_t{ CalChart::kPaletteColorDefault.at(which), 1 });
 }
 
 auto Configuration::GetColorPaletteName(int which) const -> std::string
@@ -362,7 +356,8 @@ auto Configuration::GetColorPaletteName(int which) const -> std::string
     if (which > CalChart::kNumberPalettes) {
         throw std::runtime_error("Error, exceeding kNumberPalettes size");
     }
-    return GetCachedConfigValue(mColorPaletteName.at(which), mDetails.get(), "PaletteName" + std::to_string(which), CalChart::kPaletteNameDefault.at(which));
+    return GetCachedConfigValue(mColorPaletteName.at(which), mDetails.get(), "PaletteName" + std::to_string(which),
+        CalChart::kPaletteNameDefault.at(which));
 }
 
 void Configuration::SetColorPaletteName(int which, std::string const& name)
@@ -370,7 +365,8 @@ void Configuration::SetColorPaletteName(int which, std::string const& name)
     if (which > CalChart::kNumberPalettes) {
         throw std::runtime_error("Error, exceeding kNumberPalettes size");
     }
-    SetCachedConfigValue(mColorPaletteName.at(which), mWriteQueue, "PaletteName" + std::to_string(which), name, CalChart::kPaletteNameDefault.at(which));
+    SetCachedConfigValue(mColorPaletteName.at(which), mWriteQueue, "PaletteName" + std::to_string(which), name,
+        CalChart::kPaletteNameDefault.at(which));
 }
 
 void Configuration::ClearColorPaletteName(int which)
@@ -378,7 +374,8 @@ void Configuration::ClearColorPaletteName(int which)
     if (which > CalChart::kNumberPalettes) {
         throw std::runtime_error("Error, exceeding kNumberPalettes size");
     }
-    ClearCachedConfigValue(mColorPaletteName.at(which), mWriteQueue, "PaletteName" + std::to_string(which), CalChart::kPaletteNameDefault.at(which));
+    ClearCachedConfigValue(mColorPaletteName.at(which), mWriteQueue, "PaletteName" + std::to_string(which),
+        CalChart::kPaletteNameDefault.at(which));
 }
 
 auto ToBrushAndPen(ColorWidth_t const& in) -> CalChart::BrushAndPen
@@ -388,32 +385,38 @@ auto ToBrushAndPen(ColorWidth_t const& in) -> CalChart::BrushAndPen
 
 // Assumes the index is less than colorsAndWidth/InfoDefaultArray lengths
 template <typename Map, typename InfoDefault>
-auto Get_BrushAndPen(ConfigurationDetails const* details, std::optional<int> palette, int index, Map& colorsAndWidth, InfoDefault const& InfoDefaultArray) -> CalChart::BrushAndPen
+auto Get_BrushAndPen(ConfigurationDetails const* details, std::optional<int> palette, int index, Map& colorsAndWidth,
+    InfoDefault const& InfoDefaultArray) -> CalChart::BrushAndPen
 {
     auto key = std::get<0>(InfoDefaultArray.at(index));
     auto keyWithPalette = key + (palette ? std::to_string(*palette) : "");
-    auto defaultValue = ColorWidth_t{ std::get<1>(InfoDefaultArray.at(index)), std::get<2>(InfoDefaultArray.at(index)) };
+    auto defaultValue
+        = ColorWidth_t{ std::get<1>(InfoDefaultArray.at(index)), std::get<2>(InfoDefaultArray.at(index)) };
     return ToBrushAndPen(GetCachedConfigValue(colorsAndWidth.at(index), details, keyWithPalette, defaultValue));
 }
 
 template <typename Map, typename InfoDefault, typename WriteQueue>
-void Set_BrushAndPen(std::optional<int> palette, int index, CalChart::BrushAndPen brushAndPen, Map& colorsAndWidth, InfoDefault const& InfoDefaultArray, WriteQueue& writeQueue)
+void Set_BrushAndPen(std::optional<int> palette, int index, CalChart::BrushAndPen brushAndPen, Map& colorsAndWidth,
+    InfoDefault const& InfoDefaultArray, WriteQueue& writeQueue)
 {
     ColorWidth_t v{ brushAndPen.color, brushAndPen.width };
 
     auto key = std::get<0>(InfoDefaultArray.at(index));
     auto keyWithPalette = key + (palette ? std::to_string(*palette) : "");
-    auto defaultValue = ColorWidth_t{ std::get<1>(InfoDefaultArray.at(index)), std::get<2>(InfoDefaultArray.at(index)) };
+    auto defaultValue
+        = ColorWidth_t{ std::get<1>(InfoDefaultArray.at(index)), std::get<2>(InfoDefaultArray.at(index)) };
 
     SetCachedConfigValue(colorsAndWidth.at(index), writeQueue, keyWithPalette, v, defaultValue);
 }
 
 template <typename Map, typename InfoDefault, typename WriteQueue>
-void Clear_BrushAndPen(std::optional<int> palette, int index, Map& colorsAndWidth, InfoDefault const& InfoDefaultArray, WriteQueue& writeQueue)
+void Clear_BrushAndPen(std::optional<int> palette, int index, Map& colorsAndWidth, InfoDefault const& InfoDefaultArray,
+    WriteQueue& writeQueue)
 {
     auto key = std::get<0>(InfoDefaultArray.at(index));
     auto keyWithPalette = key + (palette ? std::to_string(*palette) : "");
-    auto defaultValue = ColorWidth_t{ std::get<1>(InfoDefaultArray.at(index)), std::get<2>(InfoDefaultArray.at(index)) };
+    auto defaultValue
+        = ColorWidth_t{ std::get<1>(InfoDefaultArray.at(index)), std::get<2>(InfoDefaultArray.at(index)) };
 
     ClearCachedConfigValue(colorsAndWidth.at(index), writeQueue, keyWithPalette, defaultValue);
 }
@@ -426,7 +429,8 @@ auto Configuration::Get_CalChartBrushAndPen(int palette, CalChart::Colors which)
     if (palette >= CalChart::kNumberPalettes) {
         throw std::runtime_error("Error, exceeding kNumberPalettes size");
     }
-    return Get_BrushAndPen(mDetails.get(), palette, toUType(which), mColorsAndWidth[palette], CalChart::ColorInfoDefaults);
+    return Get_BrushAndPen(
+        mDetails.get(), palette, toUType(which), mColorsAndWidth[palette], CalChart::ColorInfoDefaults);
 }
 
 void Configuration::Set_CalChartBrushAndPen(int palette, CalChart::Colors which, CalChart::BrushAndPen brushAndPen)
@@ -437,7 +441,8 @@ void Configuration::Set_CalChartBrushAndPen(int palette, CalChart::Colors which,
     if (palette >= CalChart::kNumberPalettes) {
         throw std::runtime_error("Error, exceeding kNumberPalettes size");
     }
-    Set_BrushAndPen(palette, toUType(which), brushAndPen, mColorsAndWidth[palette], CalChart::ColorInfoDefaults, mWriteQueue);
+    Set_BrushAndPen(
+        palette, toUType(which), brushAndPen, mColorsAndWidth[palette], CalChart::ColorInfoDefaults, mWriteQueue);
 }
 
 void Configuration::Clear_CalChartConfigColor(int palette, CalChart::Colors which)
@@ -456,7 +461,8 @@ auto Configuration::Get_ContCellBrushAndPen(CalChart::ContinuityCellColors which
     if (which >= CalChart::ContinuityCellColors::NUM) {
         throw std::runtime_error("Error, exceeding CalChart::ContinuityCellColors::NUM size");
     }
-    return Get_BrushAndPen(mDetails.get(), {}, toUType(which), mContCellColorsAndWidth, CalChart::ContCellColorInfoDefaults);
+    return Get_BrushAndPen(
+        mDetails.get(), {}, toUType(which), mContCellColorsAndWidth, CalChart::ContCellColorInfoDefaults);
 }
 
 void Configuration::Set_ContCellBrushAndPen(CalChart::ContinuityCellColors which, CalChart::BrushAndPen brushAndPen)
@@ -464,7 +470,8 @@ void Configuration::Set_ContCellBrushAndPen(CalChart::ContinuityCellColors which
     if (which >= CalChart::ContinuityCellColors::NUM) {
         throw std::runtime_error("Error, exceeding CalChart::ContinuityCellColors::NUM size");
     }
-    Set_BrushAndPen({}, toUType(which), brushAndPen, mContCellColorsAndWidth, CalChart::ContCellColorInfoDefaults, mWriteQueue);
+    Set_BrushAndPen(
+        {}, toUType(which), brushAndPen, mContCellColorsAndWidth, CalChart::ContCellColorInfoDefaults, mWriteQueue);
 }
 
 void Configuration::Clear_ContCellConfigColor(CalChart::ContinuityCellColors which)
@@ -484,7 +491,8 @@ auto Configuration::Get_ShowModeData(CalChart::ShowModes which) const -> CalChar
         throw std::runtime_error("Error, exceeding CalChart::ShowModes::NUM size");
     }
     auto& defaultValue = CalChart::kShowModeDefaultValues.at(twhich);
-    return GetCachedConfigValue(mShowModeInfos.at(twhich), mDetails.get(), std::get<0>(defaultValue), CalChart::ShowModeData_t{ std::get<1>(defaultValue) });
+    return GetCachedConfigValue(mShowModeInfos.at(twhich), mDetails.get(), std::get<0>(defaultValue),
+        CalChart::ShowModeData_t{ std::get<1>(defaultValue) });
 }
 
 void Configuration::Set_ShowModeData(CalChart::ShowModes which, CalChart::ShowModeData_t const& values)
@@ -494,7 +502,8 @@ void Configuration::Set_ShowModeData(CalChart::ShowModes which, CalChart::ShowMo
         throw std::runtime_error("Error, exceeding CalChart::ShowModes::NUM size");
     }
     auto& defaultValue = CalChart::kShowModeDefaultValues[twhich];
-    SetCachedConfigValue(mShowModeInfos.at(twhich), mWriteQueue, std::get<0>(defaultValue), values, CalChart::ShowModeData_t{ std::get<1>(defaultValue) });
+    SetCachedConfigValue(mShowModeInfos.at(twhich), mWriteQueue, std::get<0>(defaultValue), values,
+        CalChart::ShowModeData_t{ std::get<1>(defaultValue) });
 }
 
 void Configuration::Clear_ShowModeData(CalChart::ShowModes which)
@@ -504,7 +513,8 @@ void Configuration::Clear_ShowModeData(CalChart::ShowModes which)
         throw std::runtime_error("Error, exceeding CalChart::ShowModes::NUM size");
     }
     auto& defaultValue = CalChart::kShowModeDefaultValues[twhich];
-    ClearCachedConfigValue(mShowModeInfos.at(twhich), mWriteQueue, std::get<0>(defaultValue), CalChart::ShowModeData_t{ std::get<1>(defaultValue) });
+    ClearCachedConfigValue(mShowModeInfos.at(twhich), mWriteQueue, std::get<0>(defaultValue),
+        CalChart::ShowModeData_t{ std::get<1>(defaultValue) });
 }
 
 // Yard Lines
@@ -524,7 +534,8 @@ void Configuration::Set_yard_text(size_t which, std::string const& value)
         throw std::runtime_error("Error, exceeding kYardTextValues size");
     }
     auto key = std::string{ "YardLines_" } + std::to_string(which);
-    return SetCachedConfigValue(mYardTextInfos.at(which), mWriteQueue, key, value, CalChart::kDefaultYardLines.at(which));
+    return SetCachedConfigValue(
+        mYardTextInfos.at(which), mWriteQueue, key, value, CalChart::kDefaultYardLines.at(which));
 }
 
 void Configuration::Clear_yard_text(size_t which)
@@ -550,9 +561,8 @@ void Configuration::FlushWriteQueue() const
 
 auto GetConfigShowMode(Configuration const& config, std::string const& which) -> CalChart::ShowMode
 {
-    auto iter = std::find_if(std::begin(CalChart::kShowModeDefaultValues), std::end(CalChart::kShowModeDefaultValues), [which](auto&& t) {
-        return std::get<0>(t) == which;
-    });
+    auto iter = std::find_if(std::begin(CalChart::kShowModeDefaultValues), std::end(CalChart::kShowModeDefaultValues),
+        [which](auto&& t) { return std::get<0>(t) == which; });
     if (iter != std::end(CalChart::kShowModeDefaultValues)) {
         auto item = static_cast<CalChart::ShowModes>(std::distance(std::begin(CalChart::kShowModeDefaultValues), iter));
         return CalChart::ShowMode::CreateShowMode(config.Get_ShowModeData(item), Get_yard_text_all(config));

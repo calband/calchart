@@ -67,7 +67,6 @@ private:
     wxUI::Factory<FancyTextWin>::Proxy mUserInput{};
     wxUI::Factory<PrintContinuityPreview>::Proxy mPrintContDisplay{};
     wxUI::CheckBox::Proxy mLandscape{};
-    wxUI::CheckBox::Proxy mUseNewDraw{};
     wxUI::TextCtrl::Proxy mDotRatio{};
     wxUI::TextCtrl::Proxy mPLineRatio{};
     wxUI::TextCtrl::Proxy mSLineRatio{};

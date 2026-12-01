@@ -18,6 +18,7 @@ Other changes:
 * [#878](../../issues/878) use std::format in ContToken
 * [#884](../../issues/884) Create a show schema with version 1
 * [#886](../../issues/886) have calchart_cmd validate when it exports a json
+* [#891](../../issues/891) We should switch to the "new" useNew = mConfig.Get_PrintContUseNewDraw()
 * [#902](../../issues/902) We should have a debug playground for Animation Errors
 * [#904](../../issues/904) We should have a Print Continuity editor playground
 

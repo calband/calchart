@@ -38,7 +38,8 @@ PrintContinuityPreview::PrintContinuityPreview(wxWindow* parent, CalChart::Confi
     : wxScrolled<wxWindow>(parent, wxID_ANY)
     , m_landscape(false)
     , mConfig(config)
-    , mPerfRegistry(CalChart::PerformanceRegistry::GetGlobalPerformanceRegistry(), this, "PrintContinuityPreview::OnPaint")
+    , mPerfRegistry(
+          CalChart::PerformanceRegistry::GetGlobalPerformanceRegistry(), this, "PrintContinuityPreview::OnPaint")
 {
     static const double kSizeX = 576, kSizeY = 734 - 606;
     SetVirtualSize(wxSize(kSizeX, kSizeY));
@@ -57,14 +58,10 @@ void PrintContinuityPreview::OnPaint(wxPaintEvent&)
     dc.Clear();
     dc.SetTextForeground(*wxBLACK);
     dc.DrawRectangle(wxRect(wxPoint(0, 0), virtSize));
-    auto useNew = mConfig.Get_PrintContUseNewDraw();
-    if (useNew) {
-        // a possible future optimization would be to generate this ahead of time.
-        auto printLayout = CalChart::PrintContinuityLayout::Parse(mPrintContinuity.GetOriginalLine());
-        wxCalChart::Draw::DrawCommandList(dc, CalChartDraw::GenerateDrawCommands(dc, mConfig, printLayout, wxRect(wxPoint(0, 0), virtSize), m_landscape));
-    } else {
-        CalChartDraw::DrawCont(dc, mConfig, mPrintContinuity.GetChunks(), wxRect(wxPoint(0, 0), virtSize), m_landscape);
-    }
+    // a possible future optimization would be to generate this ahead of time.
+    auto printLayout = CalChart::PrintContinuityLayout::Parse(mPrintContinuity.GetOriginalLine());
+    wxCalChart::Draw::DrawCommandList(
+        dc, CalChartDraw::GenerateDrawCommands(dc, mConfig, printLayout, wxRect(wxPoint(0, 0), virtSize), m_landscape));
 }
 
 void PrintContinuityPreview::OnSizeEvent(wxSizeEvent& event)

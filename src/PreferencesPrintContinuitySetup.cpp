@@ -79,12 +79,6 @@ void PrintContinuitySetup::CreateControls()
         },
         wxUI::HSizer{
             "Draw details",
-            wxUI::CheckBox{ "Use New Draw" }
-                .bind([this] {
-                    mConfig.Set_PrintContUseNewDraw(*mUseNewDraw);
-                    Refresh();
-                })
-                .withProxy(mUseNewDraw),
             VLabelWidget("Symbol Ratio:",
                 wxUI::TextCtrl{ PrintContinuitySetup_DOTRATIO }
                     .withSize({ 100, -1 })
@@ -157,7 +151,6 @@ void PrintContinuitySetup::InitFromConfig() { }
 
 bool PrintContinuitySetup::TransferDataToWindow()
 {
-    *mUseNewDraw = mConfig.Get_PrintContUseNewDraw();
     wxString buf;
     wxTextCtrl* text = static_cast<wxTextCtrl*>(FindWindow(PrintContinuitySetup_DOTRATIO));
     buf.Printf(wxT("%.2f"), mConfig.Get_PrintContDotRatio());
@@ -176,7 +169,6 @@ bool PrintContinuitySetup::TransferDataToWindow()
 
 bool PrintContinuitySetup::TransferDataFromWindow()
 {
-    mConfig.Set_PrintContUseNewDraw(*mUseNewDraw);
     double value = 0.0;
     if (mDotRatio->GetValue().ToDouble(&value)) {
         mConfig.Set_PrintContDotRatio(value);
@@ -194,7 +186,6 @@ bool PrintContinuitySetup::TransferDataFromWindow()
 
 bool PrintContinuitySetup::ClearValuesToDefault()
 {
-    mConfig.Clear_PrintContUseNewDraw();
     mConfig.Clear_PrintContDotRatio();
     mConfig.Clear_PrintContPLineRatio();
     mConfig.Clear_PrintContSLineRatio();

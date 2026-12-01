@@ -79,18 +79,16 @@ using ConfigurationType = std::variant<bool, int64_t, double, std::string, CalCh
 
 inline auto operator<<(std::ostream& os, ConfigurationType const& type) -> std::ostream&
 {
-    return std::visit(
-        [&os](auto&& v) -> std::ostream& {
-            return os << v;
-        },
-        type);
+    return std::visit([&os](auto&& v) -> std::ostream& { return os << v; }, type);
 }
 
 // Default is supplied to allow implementation to switch on type
 class ConfigurationDetails {
 public:
     virtual ~ConfigurationDetails() = default;
-    [[nodiscard]] virtual auto Read(std::string_view key, ConfigurationType const& defaultValue) const -> ConfigurationType = 0;
+    [[nodiscard]] virtual auto Read(std::string_view key, ConfigurationType const& defaultValue) const
+        -> ConfigurationType
+        = 0;
     virtual void Write(std::string_view key, ConfigurationType const& value) = 0;
     virtual void Clear(std::string_view key) = 0;
 };
@@ -104,14 +102,8 @@ public:
     ~Configuration() = default;
 
     // we make the copy/assign explicit to avoid unintential copies of configurations.
-    [[nodiscard]] auto Copy() const -> Configuration
-    {
-        return *this;
-    }
-    auto Assign(Configuration const& config) -> Configuration&
-    {
-        return *this = config;
-    }
+    [[nodiscard]] auto Copy() const -> Configuration { return *this; }
+    auto Assign(Configuration const& config) -> Configuration& { return *this = config; }
 
     // explicit flush
     void FlushWriteQueue() const;
@@ -123,13 +115,13 @@ private:
     mutable std::map<std::string, std::function<void(ConfigurationDetails&)>> mWriteQueue;
 
 // macro for declaring configuration Get_, Set_, and Clear_
-#define DECLARE_CONFIGURATION_FUNCTIONS(Key, Type) \
-public:                                            \
-    [[nodiscard]] auto Get_##Key() const -> Type;  \
-    void Set_##Key(Type const& v);                 \
-    void Clear_##Key();                            \
-                                                   \
-private:                                           \
+#define DECLARE_CONFIGURATION_FUNCTIONS(Key, Type)                                                                     \
+public:                                                                                                                \
+    [[nodiscard]] auto Get_##Key() const -> Type;                                                                      \
+    void Set_##Key(Type const& v);                                                                                     \
+    void Clear_##Key();                                                                                                \
+                                                                                                                       \
+private:                                                                                                               \
     mutable std::optional<Type> m##Key = {};
 
     DECLARE_CONFIGURATION_FUNCTIONS(AutosaveInterval, long);
@@ -174,7 +166,6 @@ private:                                           \
     DECLARE_CONFIGURATION_FUNCTIONS(ContRatio, double);
     DECLARE_CONFIGURATION_FUNCTIONS(ControlPointRatio, double);
 
-    DECLARE_CONFIGURATION_FUNCTIONS(PrintContUseNewDraw, bool);
     DECLARE_CONFIGURATION_FUNCTIONS(PrintContDotRatio, double);
     DECLARE_CONFIGURATION_FUNCTIONS(PrintContPLineRatio, double);
     DECLARE_CONFIGURATION_FUNCTIONS(PrintContSLineRatio, double);
@@ -274,7 +265,9 @@ public:
     void Clear_CalChartConfigColor(int palette, CalChart::Colors selection);
 
 private:
-    mutable std::array<std::array<std::optional<ColorWidth_t>, toUType(CalChart::Colors::NUM)>, CalChart::kNumberPalettes> mColorsAndWidth;
+    mutable std::array<std::array<std::optional<ColorWidth_t>, toUType(CalChart::Colors::NUM)>,
+        CalChart::kNumberPalettes>
+        mColorsAndWidth;
 
 public:
     [[nodiscard]] auto Get_ContCellBrushAndPen(CalChart::ContinuityCellColors c) const -> CalChart::BrushAndPen;
@@ -282,7 +275,8 @@ public:
     void Clear_ContCellConfigColor(CalChart::ContinuityCellColors selection);
 
 private:
-    mutable std::array<std::optional<ColorWidth_t>, toUType(CalChart::ContinuityCellColors::NUM)> mContCellColorsAndWidth;
+    mutable std::array<std::optional<ColorWidth_t>, toUType(CalChart::ContinuityCellColors::NUM)>
+        mContCellColorsAndWidth;
 
 public:
     // Shows

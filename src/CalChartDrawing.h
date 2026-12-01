@@ -52,9 +52,6 @@ class CalChartDoc;
 namespace CalChartDraw {
 
 // draw the continuity starting at a specific offset
-void DrawCont(wxDC& dc, CalChart::Configuration const& config, CalChart::Textline_list const& print_continuity,
-    wxRect const& bounding, bool landscape);
-
 auto GenerateDrawCommands(wxDC& dc, CalChart::Configuration const& config,
     CalChart::PrintContinuityLayout::VStack const& printLayout, wxRect const& bounding, bool landscape)
     -> CalChart::Draw::DrawCommand;
