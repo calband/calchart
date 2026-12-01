@@ -64,23 +64,38 @@ void PrintingSetup::CreateControls()
         },
         wxUI::HSizer{
             "Printing details",
-            VLabelWidget("Symbol Ratio:", wxUI::TextCtrl{ PrintingSetup_DOTRATIO }.withSize({ 100, -1 }).withStyle(wxTE_PROCESS_ENTER).withProxy(mDotRatio)),
-            VLabelWidget("P-Line Ratio:", wxUI::TextCtrl{ PrintingSetup_PLINERATIO }.withSize({ 100, -1 }).withStyle(wxTE_PROCESS_ENTER).withProxy(mPLineRatio)),
-            VLabelWidget("S-Line Ratio:", wxUI::TextCtrl{ PrintingSetup_SLINERATIO }.withSize({ 100, -1 }).withStyle(wxTE_PROCESS_ENTER).withProxy(mSLineRatio)),
-            VLabelWidget("Line Pad:", wxUI::SpinCtrl{ std::pair{ 0, 10 } }.bind([this] {
-                                                                              mConfig.Set_PrintContLinePad(static_cast<int>(*mLinePad));
-                                                                              Refresh();
-                                                                          })
-                                          .withProxy(mLinePad)),
-            VLabelWidget("Max Font Size:", wxUI::SpinCtrl{ std::pair{ 6, 30 } }.bind([this] {
-                                                                                   mConfig.Set_PrintContMaxFontSize(static_cast<int>(*mMaxFontSize));
-                                                                                   Refresh();
-                                                                               })
-                                               .withProxy(mMaxFontSize)),
+            VLabelWidget("Symbol Ratio:",
+                wxUI::TextCtrl{ PrintingSetup_DOTRATIO }
+                    .withSize({ 100, -1 })
+                    .withStyle(wxTE_PROCESS_ENTER)
+                    .withProxy(mDotRatio)),
+            VLabelWidget("P-Line Ratio:",
+                wxUI::TextCtrl{ PrintingSetup_PLINERATIO }
+                    .withSize({ 100, -1 })
+                    .withStyle(wxTE_PROCESS_ENTER)
+                    .withProxy(mPLineRatio)),
+            VLabelWidget("S-Line Ratio:",
+                wxUI::TextCtrl{ PrintingSetup_SLINERATIO }
+                    .withSize({ 100, -1 })
+                    .withStyle(wxTE_PROCESS_ENTER)
+                    .withProxy(mSLineRatio)),
+            VLabelWidget("Line Pad:",
+                wxUI::SpinCtrl{ std::pair{ 0, 10 } }
+                    .bind([this] {
+                        mConfig.Set_PrintContLinePad(static_cast<int>(*mLinePad));
+                        Refresh();
+                    })
+                    .withProxy(mLinePad)),
+            VLabelWidget("Max Font Size:",
+                wxUI::SpinCtrl{ std::pair{ 6, 30 } }
+                    .bind([this] {
+                        mConfig.Set_PrintContMaxFontSize(static_cast<int>(*mMaxFontSize));
+                        Refresh();
+                    })
+                    .withProxy(mMaxFontSize)),
         },
         wxUI::Factory{
-            wxSizerFlags{ 1 }.Expand(),
-            [this](wxWindow* parent) { return new PrintingPreview(parent, mConfig); } }
+            wxSizerFlags{ 1 }.Expand(), [this](wxWindow* parent) { return new PrintingPreview(parent, mConfig); } }
             .withProxy(mPrintingDisplay),
     }
         .fitTo(this);
@@ -109,9 +124,7 @@ void PrintingSetup::OnCmdTextChanged(wxCommandEvent& e)
     Refresh();
 }
 
-void PrintingSetup::InitFromConfig()
-{
-}
+void PrintingSetup::InitFromConfig() { }
 
 bool PrintingSetup::TransferDataToWindow()
 {
@@ -150,7 +163,6 @@ bool PrintingSetup::TransferDataFromWindow()
 
 bool PrintingSetup::ClearValuesToDefault()
 {
-    mConfig.Clear_PrintContUseNewDraw();
     mConfig.Clear_PrintContDotRatio();
     mConfig.Clear_PrintContPLineRatio();
     mConfig.Clear_PrintContSLineRatio();
