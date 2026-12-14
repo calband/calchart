@@ -4,6 +4,7 @@
 
 Bugs addressed in this release:
 
+* [#575](../../issues/575) Why does exiting seem to take so long
 * [#826](../../issues/826) Filing a bug did not work
 * [#892](../../issues/892) Some files don't display continuity right, I think due to utf8 issues
 * [#898](../../issues/898) Print to PS crashes on Windows
