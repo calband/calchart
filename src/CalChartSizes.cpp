@@ -1,10 +1,10 @@
 /*
- * ui_enums.h
- * Central place for all UI id enumerations
+ * CalChartSizes.cpp
+ * Implementation of CalChartSizes functions
  */
 
 /*
-   Copyright (C) 1995-2011  Garrick Brian Meeker, Richard Michael Powell
+   Copyright (C) 1995-2026  Garrick Brian Meeker, Richard Michael Powell
 
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -21,3 +21,18 @@
 */
 
 #include "CalChartSizes.h"
+#include "basic_ui.h"
+
+auto GetBitmapBundle(std::string_view svg) -> wxBitmapBundle
+{
+    auto resource = ResolveResourcePath(wxString{ svg });
+    return wxBitmapBundle::FromSVGFile(resource, GetDefaultBitmapButtonSize());
+}
+
+auto GetBitmap(std::string_view svg) -> wxBitmap
+{
+    auto resource = ResolveResourcePath(wxString{ svg });
+    return wxBitmapBundle::FromSVGFile(resource, GetDefaultBitmapButtonSize()).GetBitmap(GetDefaultBitmapButtonSize());
+}
+
+auto GetUnscaledBitmap(const char bits[], int width, int height) -> wxBitmap { return wxBitmap(bits, width, height); }

@@ -25,14 +25,11 @@
 
 #include "CalChartCoord.h"
 
-template <typename T>
-static auto fDIP(T const& t) { return wxWindow::FromDIP(t, nullptr); }
+template <typename T> static auto fDIP(T const& t) { return wxWindow::FromDIP(t, nullptr); }
 
-template <typename T>
-static auto tDIP(T const& t) { return wxWindow::ToDIP(t, nullptr); }
+template <typename T> static auto tDIP(T const& t) { return wxWindow::ToDIP(t, nullptr); }
 
-template <typename T>
-static auto toCoordDIP(T t)
+template <typename T> static auto toCoordDIP(T t)
 {
     t = tDIP(t);
     return CalChart::Coord(t.x, t.y);
@@ -41,8 +38,12 @@ static auto toCoordDIP(T t)
 static inline auto fDIP(CalChart::Coord const& t) { return wxWindow::FromDIP(wxSize{ t.x, t.y }, nullptr); }
 
 // Generic sizes
-static inline auto GetBitmapButtonSize() { return fDIP(wxSize{ 16, 16 }); };
-static inline auto ScaleButtonBitmap(wxBitmap const& data) { return data.ConvertToImage().Scale(GetBitmapButtonSize().x, GetBitmapButtonSize().y); };
+constexpr auto GetDefaultBitmapButtonSize() { return wxSize{ 16, 16 }; };
+static inline auto GetBitmapButtonSize() { return fDIP(GetDefaultBitmapButtonSize()); };
+static inline auto ScaleButtonBitmap(wxBitmap const& data)
+{
+    return data.ConvertToImage().Scale(GetBitmapButtonSize().x, GetBitmapButtonSize().y);
+};
 
 // Top frame related sizes
 static inline auto GetLogoSize() { return fDIP(wxSize(150, 150)); }
@@ -86,3 +87,7 @@ static inline auto GetThumbnailFontSize() { return 12; };
 // toolbar sizers
 static inline auto GetToolBarControlsPadding() { return fDIP(32); }
 static inline auto GetToolBarControlsZoomSize() { return fDIP(64); }
+
+auto GetBitmapBundle(std::string_view svg) -> wxBitmapBundle;
+auto GetBitmap(std::string_view svg) -> wxBitmap;
+auto GetUnscaledBitmap(const char bits[], int width, int height) -> wxBitmap;

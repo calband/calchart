@@ -29,7 +29,7 @@
 class wxAuiToolBar;
 struct ToolBarEntry;
 
-std::vector<wxBitmap> GetSymbolsBitmap();
+std::vector<wxBitmapBundle> GetSymbolsBitmap();
 
 wxAuiToolBar* CreateSelectAndMoves(wxWindow* parent, wxWindowID id = wxID_ANY, long style = 0);
 wxAuiToolBar* CreateDotModifiers(wxWindow* parent, wxWindowID id = wxID_ANY, long style = 0);
