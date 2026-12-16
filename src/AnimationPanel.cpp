@@ -55,10 +55,7 @@ EVT_COMMAND_SCROLL(CALCHART__anim_gotobeat, AnimationPanel::OnSlider_anim_gotobe
 EVT_TIMER(CALCHART__anim_next_beat_timer, AnimationPanel::OnCmd_anim_next_beat_timer)
 END_EVENT_TABLE()
 
-AnimationPanel::AnimationPanel(
-    CalChart::Configuration& config,
-    wxWindow* parent,
-    bool miniMode)
+AnimationPanel::AnimationPanel(CalChart::Configuration& config, wxWindow* parent, bool miniMode)
     : super(parent)
     , mCanvas(new AnimationCanvas(config, *this, wxSize(-1, GetAnimationCanvasMinY())))
     , mOmniCanvas(new CCOmniviewCanvas(*this, config))
@@ -79,10 +76,7 @@ AnimationPanel::AnimationPanel(
     OnUpdate();
 }
 
-AnimationPanel::~AnimationPanel()
-{
-    mTimer->Stop();
-}
+AnimationPanel::~AnimationPanel() { mTimer->Stop(); }
 
 void AnimationPanel::Init()
 {
@@ -97,21 +91,13 @@ void AnimationPanel::CreateControls()
     wxUI::VSizer{
         BasicSizerFlags(),
         wxUI::HSizer{
-            wxUI::Button{ "Omni" }
-                .bind([this] {
-                    OnCmd_ToggleAnimOmni();
-                })
-                .withProxy(mAnimateOmniToggle),
-            wxUI::BitmapToggleButton{ ScaleButtonBitmap(wxBitmap{ BITMAP_NAME(tb_play) }), ScaleButtonBitmap(wxBitmap{ BITMAP_NAME(tb_stop) }) }
-                .bind([this] {
-                    OnCmd_PlayButton();
-                })
+            wxUI::Button{ "Omni" }.bind([this] { OnCmd_ToggleAnimOmni(); }).withProxy(mAnimateOmniToggle),
+            wxUI::BitmapToggleButton{ GetBitmap(BITMAP_NAME(tb_play)), GetBitmap(BITMAP_NAME(tb_stop)) }
+                .bind([this] { OnCmd_PlayButton(); })
                 .withProxy(mPlayPauseButton),
 #ifndef __WXGTK__
-            wxUI::BitmapToggleButton{ ScaleButtonBitmap(wxBitmap{ BITMAP_NAME(tb_music_mute) }), ScaleButtonBitmap(wxBitmap{ BITMAP_NAME(tb_music) }) }
-                .bind([this] {
-                    OnCmd_MusicButton();
-                })
+            wxUI::BitmapToggleButton{ GetBitmap(BITMAP_NAME(tb_music_mute)), GetBitmap(BITMAP_NAME(tb_music)) }
+                .bind([this] { OnCmd_MusicButton(); })
                 .withProxy(mMusicButton),
 #endif
             wxUI::LayoutIf{
@@ -140,23 +126,17 @@ void AnimationPanel::CreateControls()
                     .withProxy(mSpritesCheckbox),
                 wxUI::CheckBox{ "Zoom" }
                     .withValue(mCanvas->GetZoomOnMarchers())
-                    .bind([this](wxCommandEvent& event) {
-                        mCanvas->SetZoomOnMarchers(event.IsChecked());
-                    })
+                    .bind([this](wxCommandEvent& event) { mCanvas->SetZoomOnMarchers(event.IsChecked()); })
                     .withProxy(mZoomCheckbox),
             },
             wxUI::VSizer{
                 wxUI::CheckBox{ "Collisions" }
-                    .bind([this](wxCommandEvent& event) {
-                        mDrawCollisionWarning = event.IsChecked();
-                    })
+                    .bind([this](wxCommandEvent& event) { mDrawCollisionWarning = event.IsChecked(); })
                     .withProxy(mCollisionCheckbox),
             },
 
             wxUI::Button{ wxID_HELP, "&Help" }
-                .bind([this]() {
-                    mOmniCanvas->OnCmd_ShowKeyboardControls();
-                })
+                .bind([this]() { mOmniCanvas->OnCmd_ShowKeyboardControls(); })
                 .withProxy(mOmniHelpButton),
         },
         wxUI::Factory{ ExpandSizerFlags(), [this]([[maybe_unused]] wxWindow* parent) { return mCanvas; } },
@@ -200,10 +180,7 @@ auto AnimationPanel::GenerateDrawCommands() -> std::vector<CalChart::Draw::DrawC
     if (mTimerOn) {
         onBeat = OnBeat();
     }
-    return mView->GenerateAnimationDrawCommands(
-        mCurrentBeat,
-        mDrawCollisionWarning,
-        onBeat,
+    return mView->GenerateAnimationDrawCommands(mCurrentBeat, mDrawCollisionWarning, onBeat,
         [this](CalChart::Radian angle, CalChart::Animation::ImageBeat imageBeat, bool selected) {
             return mSprites.GetImage(angle, imageBeat, selected);
         });
@@ -222,10 +199,7 @@ void AnimationPanel::OnCmd_anim_next_beat_timer(wxTimerEvent&)
     Refresh();
 }
 
-void AnimationPanel::OnCmd_PlayButton()
-{
-    ToggleTimer();
-}
+void AnimationPanel::OnCmd_PlayButton() { ToggleTimer(); }
 
 void AnimationPanel::OnCmd_ToggleAnimOmni()
 {
@@ -270,10 +244,7 @@ void AnimationPanel::OnSlider_anim_gotosheet(wxScrollEvent& event)
     Refresh();
 }
 
-void AnimationPanel::ToggleTimer()
-{
-    SetPlayState(!mTimerOn);
-}
+void AnimationPanel::ToggleTimer() { SetPlayState(!mTimerOn); }
 
 namespace {
 auto disableSlider(auto& slider)
@@ -335,15 +306,9 @@ void AnimationPanel::UpdatePanel()
     }
 }
 
-bool AnimationPanel::OnBeat() const
-{
-    return mCurrentBeat & 1;
-}
+bool AnimationPanel::OnBeat() const { return mCurrentBeat & 1; }
 
-void AnimationPanel::UnselectAll()
-{
-    mView->UnselectAll();
-}
+void AnimationPanel::UnselectAll() { mView->UnselectAll(); }
 
 void AnimationPanel::SelectMarchersInBox(wxPoint const& mouseStart, wxPoint const& mouseEnd, bool altDown)
 {
@@ -377,7 +342,8 @@ auto AnimationPanel::GetNumSheets() const -> size_t
     return mView->GetNumSheets();
 }
 
-auto AnimationPanel::BeatToSheetOffsetAndBeat(CalChart::Beats beat) const -> std::optional<std::tuple<size_t, CalChart::Beats>>
+auto AnimationPanel::BeatToSheetOffsetAndBeat(CalChart::Beats beat) const
+    -> std::optional<std::tuple<size_t, CalChart::Beats>>
 {
     if (!mView) {
         return std::nullopt;
@@ -398,10 +364,7 @@ auto AnimationPanel::GetAnimationBoundingBox(bool zoomInOnMarchers) const -> std
     return mView->GetAnimationBoundingBox(zoomInOnMarchers, mCurrentBeat);
 }
 
-auto AnimationPanel::GetShowFieldSize() const -> CalChart::Coord
-{
-    return mView->GetShowFieldSize();
-}
+auto AnimationPanel::GetShowFieldSize() const -> CalChart::Coord { return mView->GetShowFieldSize(); }
 
 auto AnimationPanel::GetMarcherInfo() const -> std::vector<CalChart::Animate::Info>
 {
@@ -526,7 +489,8 @@ void AnimationPanel::StartTimer()
 
     // Calculate when the next beat should occur
     auto nextBeatTime = std::chrono::duration<float>(downbeatTimes[nextBeat]);
-    auto nextBeatTimePoint = *mAnchorTime + std::chrono::duration_cast<std::chrono::steady_clock::duration>(nextBeatTime);
+    auto nextBeatTimePoint
+        = *mAnchorTime + std::chrono::duration_cast<std::chrono::steady_clock::duration>(nextBeatTime);
 
     // Calculate delay from now
     auto delay = std::chrono::duration_cast<std::chrono::milliseconds>(nextBeatTimePoint - now);
@@ -612,7 +576,8 @@ void AnimationPanel::OnCmd_MusicButton()
 void AnimationPanel::LoadMusicFileFromShow()
 {
 #ifndef __WXGTK__
-    // what we do is we tell the view to load the media, then we get the media vector of bytes.  Then we write that to a tmp file a the media file path.
+    // what we do is we tell the view to load the media, then we get the media vector of bytes.  Then we write that to a
+    // tmp file a the media file path.
     if (!mView) {
         return;
     }
@@ -684,8 +649,7 @@ void AnimationPanel::UpdateMedia()
 
     auto positionMs = CalculateAudioPositionMs();
     auto position = mMediaCtrl->Tell();
-    if (auto offset = abs(position - positionMs);
-        offset > 500) {
+    if (auto offset = abs(position - positionMs); offset > 500) {
         wxLogDebug("Audio offsync by %ld ms, seeking to %ld ms", offset, position);
         mMediaCtrl->Seek(positionMs);
     }

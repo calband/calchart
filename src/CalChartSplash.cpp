@@ -90,7 +90,7 @@ auto BitmapWithBandIcon(wxSize const& size)
         }
         return wxBitmap{ image };
     }
-    return wxBitmap(BITMAP_NAME(calchart));
+    return GetUnscaledBitmap(BITMAP_NAME(calchart));
 }
 
 CalChartSplash::CalChartSplash(

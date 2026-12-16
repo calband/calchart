@@ -170,7 +170,7 @@ void SetupInstruments::CreateControls()
                 mSymbols.begin(), mSymbols.end(), static_cast<CalChart::SYMBOL_TYPE>(std::get<0>(bitmap)));
         }),
             [this](auto bitmap) {
-                return wxUI::BitmapButton{ std::get<1>(bitmap) }.bind(
+                return wxUI::BitmapButton{ std::get<1>(bitmap).GetBitmap(GetBitmapButtonSize()) }.bind(
                     [this, which = static_cast<CalChart::SYMBOL_TYPE>(std::get<0>(bitmap))] { SelectSymbol(which); });
             }),
         wxUI::HSizer{

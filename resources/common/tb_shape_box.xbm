@@ -21,3 +21,6 @@ static unsigned char tb_shape_box_bits[] = {
    0x00, 0x00,  // ................
 };
 // clang-format on
+
+inline constexpr char tb_shape_box_svg[]
+    = R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><circle cx="5" cy="19" r="2.5"/><path d="M8 5L16 5"/><path d="M19 8L19 16"/><path d="M16 19L8 19"/><path d="M5 16L5 8"/></svg>)svg";
