@@ -21,3 +21,6 @@ static unsigned char tb_lbl_f_bits[] = {
    0x00, 0x00,  // ................
 };
 // clang-format on
+
+inline constexpr char tb_lbl_f_svg[]
+    = R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16M8 4L4 8l4 4M16 4l4 4-4 4"/><circle cx="12" cy="18" r="3"/></svg>)svg";

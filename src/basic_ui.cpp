@@ -57,12 +57,14 @@ auto ResolveResourcePath(wxString const& filename) -> wxString
 
 wxStaticBitmap* BitmapWithBandIcon(wxWindow* parent, wxSize const& size)
 {
-    wxBitmap bitmap(BITMAP_NAME(calchart));
+    wxBitmap bitmap = GetUnscaledBitmap(BITMAP_NAME(calchart));
     wxImage image;
 #if defined(__APPLE__) && (__APPLE__)
     const static auto kImageDir = wxStandardPaths::Get().GetExecutablePath().Append("/Contents/Resources/calchart.png");
 #else
-    const static auto kImageDir = wxFileName(wxStandardPaths::Get().GetExecutablePath()).GetPath().Append(PATH_SEPARATOR wxT("resources") PATH_SEPARATOR wxT("calchart.png"));
+    const static auto kImageDir = wxFileName(wxStandardPaths::Get().GetExecutablePath())
+                                      .GetPath()
+                                      .Append(PATH_SEPARATOR wxT("resources") PATH_SEPARATOR wxT("calchart.png"));
 #endif
     if (image.LoadFile(kImageDir)) {
         if (size != wxDefaultSize) {
@@ -75,7 +77,8 @@ wxStaticBitmap* BitmapWithBandIcon(wxWindow* parent, wxSize const& size)
 
 wxStaticText* TextStringWithSize(wxWindow* parent, std::string const& label, int pointSize)
 {
-    auto result = new wxStaticText(parent, wxID_STATIC, label, wxDefaultPosition, wxDefaultSize, wxALIGN_CENTRE_HORIZONTAL);
+    auto result
+        = new wxStaticText(parent, wxID_STATIC, label, wxDefaultPosition, wxDefaultSize, wxALIGN_CENTRE_HORIZONTAL);
     result->SetFont(CreateFont(pointSize));
     return result;
 }
@@ -111,9 +114,8 @@ private:
 };
 
 // Text subwindow that can respond to drag-and-drop
-FancyTextWin::FancyTextWin(wxWindow* parent, wxWindowID id,
-    const wxString& value, const wxPoint& pos,
-    const wxSize& size, long style)
+FancyTextWin::FancyTextWin(
+    wxWindow* parent, wxWindowID id, const wxString& value, const wxPoint& pos, const wxSize& size, long style)
     : wxTextCtrl(parent, id, value, pos, size, style)
 {
     SetDropTarget(new FancyTextWinDropTarget(this));
@@ -144,9 +146,7 @@ BEGIN_EVENT_TABLE(ScrollZoomWindow, ScrollZoomWindow::super)
 EVT_SIZE(ScrollZoomWindow::HandleSizeEvent)
 END_EVENT_TABLE()
 
-ScrollZoomWindow::ScrollZoomWindow(wxWindow* parent, wxWindowID id,
-    const wxPoint& pos, const wxSize& size,
-    long style)
+ScrollZoomWindow::ScrollZoomWindow(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSize& size, long style)
     : wxScrolledWindow(parent, id, pos, size, wxHSCROLL | wxVSCROLL | style)
     , mOffset(0, 0)
     , mZoomFactor(1.0)
@@ -159,7 +159,8 @@ ScrollZoomWindow::~ScrollZoomWindow() { }
 void ScrollZoomWindow::PrepareDC(wxDC& dc)
 {
     super::PrepareDC(dc);
-    auto screenRatio = static_cast<float>(GetSize().x) / (mCanvasSize.x == 0 ? 1.0f : static_cast<float>(mCanvasSize.x));
+    auto screenRatio
+        = static_cast<float>(GetSize().x) / (mCanvasSize.x == 0 ? 1.0f : static_cast<float>(mCanvasSize.x));
     dc.SetUserScale(mZoomFactor * screenRatio, mZoomFactor * screenRatio);
 }
 
@@ -198,10 +199,7 @@ void ScrollZoomWindow::SetZoom(float z, wxPoint center)
     ChangeOffset(point_after - center);
 }
 
-float ScrollZoomWindow::GetZoom() const
-{
-    return mZoomFactor;
-}
+float ScrollZoomWindow::GetZoom() const { return mZoomFactor; }
 
 void ScrollZoomWindow::ChangeOffset(wxPoint deltaOffset)
 {
@@ -210,10 +208,7 @@ void ScrollZoomWindow::ChangeOffset(wxPoint deltaOffset)
     Scroll(offset);
 }
 
-void ScrollZoomWindow::HandleSizeEvent(wxSizeEvent&)
-{
-    SetupSize();
-}
+void ScrollZoomWindow::HandleSizeEvent(wxSizeEvent&) { SetupSize(); }
 
 void ScrollZoomWindow::SetupSize()
 {
@@ -222,13 +217,8 @@ void ScrollZoomWindow::SetupSize()
     SetVirtualSize(wxSize(virtualSizeX, virtualSizeY));
 }
 
-MouseMoveScrollCanvas::MouseMoveScrollCanvas(
-    CalChart::Configuration const& config,
-    wxWindow* parent,
-    wxWindowID id,
-    const wxPoint& pos,
-    const wxSize& size,
-    long style)
+MouseMoveScrollCanvas::MouseMoveScrollCanvas(CalChart::Configuration const& config, wxWindow* parent, wxWindowID id,
+    const wxPoint& pos, const wxSize& size, long style)
     : super(parent, id, pos, size, wxHSCROLL | wxVSCROLL | style)
     , mLastPos(0, 0)
     , mScrolledLastMove(false)
@@ -258,33 +248,22 @@ void MouseMoveScrollCanvas::OnMousePinchToZoom(wxMouseEvent& event)
 void MouseMoveScrollCanvas::OnMouseWheel(wxMouseEvent& event)
 {
     auto scrollFactor = mConfig.Get_ScrollDirectionNatural() ? -1 : 1;
-    auto pt = wxPoint(
-        event.GetWheelAxis() == wxMOUSE_WHEEL_HORIZONTAL
-            ? event.GetWheelRotation()
-            : 0,
-        event.GetWheelAxis() == wxMOUSE_WHEEL_VERTICAL
-            ? scrollFactor * event.GetWheelRotation()
-            : 0);
+    auto pt = wxPoint(event.GetWheelAxis() == wxMOUSE_WHEEL_HORIZONTAL ? event.GetWheelRotation() : 0,
+        event.GetWheelAxis() == wxMOUSE_WHEEL_VERTICAL ? scrollFactor * event.GetWheelRotation() : 0);
     ChangeOffset(pt);
 }
 
 bool MouseMoveScrollCanvas::IsScrolling() const { return mScrolledLastMove; }
 
-ClickDragCtrlScrollCanvas::ClickDragCtrlScrollCanvas(
-    CalChart::Configuration const& config,
-    wxWindow* parent,
-    wxWindowID id,
-    const wxPoint& pos,
-    const wxSize& size,
-    long style)
+ClickDragCtrlScrollCanvas::ClickDragCtrlScrollCanvas(CalChart::Configuration const& config, wxWindow* parent,
+    wxWindowID id, const wxPoint& pos, const wxSize& size, long style)
     : super(config, parent, id, pos, size, wxHSCROLL | wxVSCROLL | style)
 {
 }
 
 ClickDragCtrlScrollCanvas::~ClickDragCtrlScrollCanvas() { }
 
-bool ClickDragCtrlScrollCanvas::ShouldScrollOnMouseEvent(
-    const wxMouseEvent& event) const
+bool ClickDragCtrlScrollCanvas::ShouldScrollOnMouseEvent(const wxMouseEvent& event) const
 {
     return event.Dragging() && event.ControlDown();
 }

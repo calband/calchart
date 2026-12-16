@@ -21,3 +21,20 @@
 */
 
 #include "CalChartSizes.h"
+
+auto GetBitmapBundle([[maybe_unused]] const char bits[], [[maybe_unused]] int width, [[maybe_unused]] int height,
+    [[maybe_unused]] const char svg[]) -> wxBitmapBundle
+{
+    //  return ScaleButtonBitmap(wxBitmap(bits, width, height));
+    return wxBitmapBundle::FromSVG(svg, wxSize(width, height));
+}
+
+auto GetBitmap(const char bits[], int width, int height, [[maybe_unused]] const char svg[]) -> wxBitmap
+{
+    return ScaleButtonBitmap(wxBitmap(bits, width, height));
+}
+
+auto GetUnscaledBitmap(const char bits[], int width, int height, [[maybe_unused]] const char svg[]) -> wxBitmap
+{
+    return wxBitmap(bits, width, height);
+}

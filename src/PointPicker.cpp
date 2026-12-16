@@ -23,6 +23,7 @@
 #include "PointPicker.h"
 #include "CalChartDoc.h"
 #include "CalChartRanges.h"
+#include "CalChartSizes.h"
 #include "CalChartToolBar.h"
 #include <ranges>
 #include <wx/dialog.h>
@@ -73,7 +74,7 @@ PointPicker::PointPicker(wxWindow* parent, CalChartDoc const& show, CalChart::Se
         }),
             [this, &show, mList](auto&& item) {
                 auto&& [which, bitmap] = item;
-                return wxUI::BitmapButton{ bitmap }.bind([this, which, &show, mList] {
+                return wxUI::BitmapButton{ bitmap.GetBitmap(GetBitmapButtonSize()) }.bind([this, which, &show, mList] {
                     // given a symbol, we go through the labels, and see if it matches
                     mMarcherLabels = CalChart::Ranges::ToVector<std::string>(mList->GetStrings()
                         | std::views::transform([](auto&& string) { return string.utf8_string(); })

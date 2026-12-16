@@ -35,12 +35,8 @@ class FieldThumbnailBrowser : public wxScrolledWindow {
     DECLARE_EVENT_TABLE()
 
 public:
-    FieldThumbnailBrowser(
-        CalChart::Configuration const& config,
-        wxWindow* parent,
-        wxWindowID id = wxID_ANY,
-        wxPoint const& pos = wxDefaultPosition,
-        wxSize const& size = wxDefaultSize);
+    FieldThumbnailBrowser(CalChart::Configuration const& config, wxWindow* parent, wxWindowID id = wxID_ANY,
+        wxPoint const& pos = wxDefaultPosition, wxSize const& size = wxDefaultSize);
     ~FieldThumbnailBrowser() override = default;
 
     void OnUpdate(); // Refresh from the View
@@ -49,9 +45,11 @@ public:
     using HandleGetNumSheets = std::function<size_t()>;
     using HandleGetCurrentSheetNum = std::function<size_t()>;
     using HandleGetSheetsName = std::function<std::vector<std::string>()>;
-    using HandleGenerateFieldWithMarchersDrawCommands = std::function<std::vector<std::vector<CalChart::Draw::DrawCommand>>()>;
+    using HandleGenerateFieldWithMarchersDrawCommands
+        = std::function<std::vector<std::vector<CalChart::Draw::DrawCommand>>()>;
     using HandleGoToSheet = std::function<void(size_t)>;
-    using Handlers = std::tuple<HandleGetShowFullSize, HandleGetNumSheets, HandleGetCurrentSheetNum, HandleGetSheetsName, HandleGenerateFieldWithMarchersDrawCommands, HandleGoToSheet>;
+    using Handlers = std::tuple<HandleGetShowFullSize, HandleGetNumSheets, HandleGetCurrentSheetNum,
+        HandleGetSheetsName, HandleGenerateFieldWithMarchersDrawCommands, HandleGoToSheet>;
     void SetHandlers(Handlers handlers);
 
 private:
@@ -63,7 +61,6 @@ private:
     auto SizeOfOneCell(bool horizontal) const -> wxSize;
     auto WhichCell(wxPoint const& p) const -> int;
 
-    CalChartView* mView{};
     Handlers mHandle;
 
     // const int mXLeftPadding{ 4 };

@@ -21,3 +21,6 @@ static unsigned char tb_pbeat_bits[] = {
    0x00, 0x00,  // ................
 };
 // clang-format on
+
+inline constexpr char tb_pbeat_svg[]
+    = R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg>)svg";
