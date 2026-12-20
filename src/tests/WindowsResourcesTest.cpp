@@ -1,8 +1,9 @@
 #include "HelpManager.hpp"
 #include "RuntimeResources.h"
 
+#include <wx/msw/wrapwin.h>
+
 #include <iostream>
-#include <windows.h>
 #include <wx/filename.h>
 #include <wx/init.h>
 #include <wx/mstream.h>
