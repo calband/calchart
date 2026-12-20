@@ -35,8 +35,6 @@
 #include <wx/toolbar.h>
 #include <wx/wx.h>
 
-#include "tb_paths.xbm"
-
 static const wxString gridtext[] = {
     wxT("None"),
     wxT("1"),
@@ -120,8 +118,7 @@ wxAuiToolBar* CreateToolBar(wxWindow* parent, wxWindowID id, long style, CalChar
     tb->AddControl(refChoice, "Ref Group");
 
     // paths
-    tb->AddTool(CALCHART__draw_paths, "Path", ScaleButtonBitmap(wxBitmap(BITMAP_NAME(tb_paths))), "Show path to next",
-        wxITEM_CHECK);
+    tb->AddTool(CALCHART__draw_paths, "Path", GetBitmapBundle(SVG_NAME(tb_paths)), "Show path to next", wxITEM_CHECK);
 
     // Ghost choice
     auto ghostChioce = new wxChoice(tb, CALCHART__GhostControls);

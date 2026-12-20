@@ -51,7 +51,6 @@ void SetBandIcon(wxFrame* frame);
 auto ResolveResourcePath(wxString const& filename) -> wxString;
 
 // Set icon to band's insignia
-wxStaticBitmap* BitmapWithBandIcon(wxWindow* parent, wxSize const& size = wxDefaultSize);
 wxStaticText* TextStringWithSize(wxWindow* parent, std::string const& label, int pointSize);
 wxHyperlinkCtrl* LinkStringWithSize(wxWindow* parent, std::string const& label, std::string const& url, int pointSize);
 wxStaticLine* LineWithLength(wxWindow* parent, int length, long style = wxLI_HORIZONTAL);
@@ -61,10 +60,8 @@ class FancyTextWin : public wxTextCtrl {
     using super = wxTextCtrl;
 
 public:
-    FancyTextWin(wxWindow* parent, wxWindowID id,
-        const wxString& value = wxEmptyString,
-        const wxPoint& pos = wxDefaultPosition,
-        const wxSize& size = wxDefaultSize,
+    FancyTextWin(wxWindow* parent, wxWindowID id, const wxString& value = wxEmptyString,
+        const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxDefaultSize,
         long style = wxTE_MULTILINE | wxHSCROLL | wxTE_PROCESS_TAB);
     wxString GetValue(void) const override;
 };
@@ -78,8 +75,7 @@ class ScrollZoomWindow : public wxScrolledWindow {
     DECLARE_EVENT_TABLE()
 
 public:
-    ScrollZoomWindow(wxWindow* parent, wxWindowID id = wxID_ANY,
-        const wxPoint& pos = wxDefaultPosition,
+    ScrollZoomWindow(wxWindow* parent, wxWindowID id = wxID_ANY, const wxPoint& pos = wxDefaultPosition,
         const wxSize& size = wxDefaultSize, long style = 0);
     virtual ~ScrollZoomWindow() override;
 
@@ -117,8 +113,7 @@ class MouseMoveScrollCanvas : public ScrollZoomWindow {
 
 public:
     MouseMoveScrollCanvas(CalChart::Configuration const& config, wxWindow* parent, wxWindowID id = wxID_ANY,
-        const wxPoint& pos = wxDefaultPosition,
-        const wxSize& size = wxDefaultSize, long style = 0);
+        const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxDefaultSize, long style = 0);
     virtual ~MouseMoveScrollCanvas() override;
 
 protected:
@@ -146,8 +141,7 @@ class ClickDragCtrlScrollCanvas : public MouseMoveScrollCanvas {
 
 public:
     ClickDragCtrlScrollCanvas(CalChart::Configuration const& config, wxWindow* parent, wxWindowID id = wxID_ANY,
-        const wxPoint& pos = wxDefaultPosition,
-        const wxSize& size = wxDefaultSize, long style = 0);
+        const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxDefaultSize, long style = 0);
     virtual ~ClickDragCtrlScrollCanvas() override;
 
 protected:
@@ -162,26 +156,13 @@ wxSizerFlags ExpandSizerFlags();
 wxSizerFlags HorizontalSizerFlags();
 wxSizerFlags VerticalSizerFlags();
 
-template <typename T>
-void AddToSizerBasic(wxSizer* sizer, T window)
-{
-    sizer->Add(window, BasicSizerFlags());
-}
+template <typename T> void AddToSizerBasic(wxSizer* sizer, T window) { sizer->Add(window, BasicSizerFlags()); }
 
-template <typename T>
-void AddToSizerExpand(wxSizer* sizer, T window)
-{
-    sizer->Add(window, ExpandSizerFlags());
-}
+template <typename T> void AddToSizerExpand(wxSizer* sizer, T window) { sizer->Add(window, ExpandSizerFlags()); }
 
-template <typename T>
-void AddToSizerRight(wxSizer* sizer, T window)
-{
-    sizer->Add(window, RightBasicSizerFlags());
-}
+template <typename T> void AddToSizerRight(wxSizer* sizer, T window) { sizer->Add(window, RightBasicSizerFlags()); }
 
-template <typename Brush>
-auto CreateItemBitmap(Brush const& brush)
+template <typename Brush> auto CreateItemBitmap(Brush const& brush)
 {
     wxBitmap temp_bitmap(GetColorBoxSize());
     wxMemoryDC temp_dc;
@@ -197,27 +178,25 @@ void CreateAndSetItemBitmap(T* target, Int which, Brush const& brush)
     target->SetItemBitmap(which, CreateItemBitmap(brush));
 }
 
-wxFont CreateFont(int pixelSize, wxFontFamily family = wxFONTFAMILY_SWISS, wxFontStyle style = wxFONTSTYLE_NORMAL, wxFontWeight weight = wxFONTWEIGHT_NORMAL);
+wxFont CreateFont(int pixelSize, wxFontFamily family = wxFONTFAMILY_SWISS, wxFontStyle style = wxFONTSTYLE_NORMAL,
+    wxFontWeight weight = wxFONTWEIGHT_NORMAL);
 wxFont ResizeFont(wxFont const& font, int pixelSize);
 
-template <typename String>
-inline auto StringSizeX(wxControl* controller, String const& string)
+template <typename String> inline auto StringSizeX(wxControl* controller, String const& string)
 {
     return controller->GetTextExtent(string).x;
 }
 
-template <typename Strings>
-inline auto BestSizeX(wxControl* controller, Strings const& strings)
+template <typename Strings> inline auto BestSizeX(wxControl* controller, Strings const& strings)
 {
-    return controller->GetTextExtent(*std::max_element(std::begin(strings), std::end(strings), [controller](auto a, auto b) {
-                         return controller->GetTextExtent(a).x < controller->GetTextExtent(b).x;
-                     }))
+    return controller
+        ->GetTextExtent(*std::max_element(std::begin(strings), std::end(strings),
+            [controller](auto a, auto b) { return controller->GetTextExtent(a).x < controller->GetTextExtent(b).x; }))
         .x;
 }
 
 // Give a wxUI::Widgets a vertical label
-template <wxUI::details::SizerItem W>
-auto VLabelWidget(std::string caption, W&& widget)
+template <wxUI::details::SizerItem W> auto VLabelWidget(std::string caption, W&& widget)
 {
     return wxUI::VSizer{
         wxUI::Text{ caption },
