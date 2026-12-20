@@ -22,7 +22,7 @@ auto ExtractArchive(wxInputStream& input, wxString const& directory) -> bool
     wxZipInputStream archive(input);
     size_t count = 0;
     while (auto entry = std::unique_ptr<wxZipEntry>{ archive.GetNextEntry() }) {
-        auto name = entry->GetName();
+        auto name = entry->GetName(wxPATH_UNIX);
         if (name.empty() || name.StartsWith("/") || name.Contains("\\") || name.Contains(":")) {
             wxLogError("Invalid resource archive path: %s", name);
             return false;

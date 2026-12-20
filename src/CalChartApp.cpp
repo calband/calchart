@@ -76,7 +76,7 @@ bool CalChartApp::OnInit()
 {
     SetAppName("CalChart");
     if (!CalChart::RuntimeResources::Initialize()) {
-        wxMessageBox("CalChart could not load its embedded resources. Check that the temporary directory is writable.",
+        wxMessageBox("CalChart could not load its embedded resources. See the accompanying error for details.",
             "CalChart Startup Error", wxOK | wxICON_ERROR);
         return false;
     }

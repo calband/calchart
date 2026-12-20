@@ -69,6 +69,12 @@ TEST_CASE("Runtime resources reject invalid archives and unsafe paths", "[resour
         wxMemoryInputStream input(data.data(), data.size());
         CHECK_FALSE(CalChart::RuntimeResources::ExtractArchive(input, directory.path));
     }
+    SECTION("backslash parent traversal")
+    {
+        auto data = MakeArchive("..\\outside.txt");
+        wxMemoryInputStream input(data.data(), data.size());
+        CHECK_FALSE(CalChart::RuntimeResources::ExtractArchive(input, directory.path));
+    }
     SECTION("corrupted file data")
     {
         auto data = MakeArchive("test.txt", 0);
