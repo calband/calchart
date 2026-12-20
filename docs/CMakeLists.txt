@@ -7,7 +7,7 @@ set(HELP_HTML_DIR "${CMAKE_BINARY_DIR}/docs/html")
 set(HELP_STAMP_FILE "${CMAKE_BINARY_DIR}/docs/.html_built")
 
 # Find all markdown files to establish dependencies
-file(GLOB_RECURSE MARKDOWN_FILES "${HELP_MD_DIR}/*.md")
+file(GLOB_RECURSE MARKDOWN_FILES CONFIGURE_DEPENDS "${HELP_MD_DIR}/*.md")
 
 # Require Python for help system build
 if(NOT Python3_FOUND AND NOT Python_FOUND)

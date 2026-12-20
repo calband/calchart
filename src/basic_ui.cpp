@@ -22,6 +22,7 @@
 
 #include "basic_ui.h"
 #include "CalChartConfiguration.h"
+#include "RuntimeResources.h"
 #include "platconf.h"
 
 #include <wx/dnd.h>
@@ -44,6 +45,8 @@ auto ResolveResourcePath(wxString const& filename) -> wxString
 {
 #if defined(__APPLE__) && (__APPLE__)
     return wxStandardPaths::Get().GetResourcesDir().Append("/" + filename);
+#elif defined(__WXMSW__)
+    return CalChart::RuntimeResources::Common() + wxFILE_SEP_PATH + filename;
 #else
     auto const exeDir = wxFileName(wxStandardPaths::Get().GetExecutablePath()).GetPath();
     auto const preferred = exeDir + PATH_SEPARATOR "resources" PATH_SEPARATOR "common" PATH_SEPARATOR + filename;

@@ -29,6 +29,7 @@
 #include "CalChartView.h"
 #include "HelpManager.hpp"
 #include "HostAppInterface.h"
+#include "RuntimeResources.h"
 #include "SystemConfiguration.h"
 #include "UpdateChecker.h"
 #if CALCHART_HAS_WEBVIEW
@@ -74,16 +75,27 @@ IMPLEMENT_APP(CalChartApp)
 bool CalChartApp::OnInit()
 {
     SetAppName("CalChart");
+    if (!CalChart::RuntimeResources::Initialize()) {
+        wxMessageBox("CalChart could not load its embedded resources. Check that the temporary directory is writable.",
+            "CalChart Startup Error", wxOK | wxICON_ERROR);
+        return false;
+    }
     wxInitAllImageHandlers();
     auto asServer = StartStopFunc_t{ [this]() { InitAppAsServer(); }, [this]() { ExitAppAsServer(); } };
     auto asClient = StartStopFunc_t{ [this]() { InitAppAsClient(); }, [this]() { ExitAppAsClient(); } };
     mHostInterface = HostAppInterface::Make(this, asServer, asClient);
-    return mHostInterface->OnInit();
+    if (!mHostInterface->OnInit()) {
+        mHostInterface.reset();
+        CalChart::RuntimeResources::Cleanup();
+        return false;
+    }
+    return true;
 }
 
 int CalChartApp::OnExit()
 {
     mHostInterface.reset(); // calls ExitApp for client or server
+    CalChart::RuntimeResources::Cleanup();
     return wxApp::OnExit();
 }
 
@@ -195,35 +207,11 @@ void CalChartApp::InitAppAsServer()
     auto frame = new CalChartSplash(mDocManager, nullptr, "CalChart", wxCalChart::GetGlobalConfig());
 
     // Load help files - try pre-built HTML first, then fall back to Markdown conversion
-#if defined(__APPLE__) && (__APPLE__)
-    auto htmlPath = wxStandardPaths::Get().GetResourcesDir();
-    htmlPath.Append(wxFILE_SEP_PATH);
-    htmlPath.Append("docs");
-    htmlPath.Append(wxFILE_SEP_PATH);
-    htmlPath.Append("html");
-
-    auto helpPath = wxStandardPaths::Get().GetResourcesDir();
-    helpPath.Append(wxFILE_SEP_PATH);
-    helpPath.Append("docs");
-    helpPath.Append(wxFILE_SEP_PATH);
-    helpPath.Append("md");
-#else
-    auto htmlPath = wxFileName(::wxStandardPaths::Get().GetExecutablePath()).GetPath();
-    htmlPath.Append(wxFILE_SEP_PATH);
-    htmlPath.Append("docs");
-    htmlPath.Append(wxFILE_SEP_PATH);
-    htmlPath.Append("html");
-
-    auto helpPath = wxFileName(::wxStandardPaths::Get().GetExecutablePath()).GetPath();
-    helpPath.Append(wxFILE_SEP_PATH);
-    helpPath.Append("docs");
-    helpPath.Append(wxFILE_SEP_PATH);
-    helpPath.Append("md");
-#endif
+    auto htmlPath = CalChart::RuntimeResources::Root() + wxFILE_SEP_PATH + "docs" + wxFILE_SEP_PATH + "html";
 
     // Load pre-built HTML help files
     try {
-        if (!mHelpManager->LoadHelpHtmlDirectory(std::string(htmlPath.mb_str()))) {
+        if (!mHelpManager->LoadHelpHtmlDirectory(htmlPath.utf8_string())) {
             wxLogWarning("Could not load help system from: %s", htmlPath);
         } else {
             wxLogDebug("Loaded help system from pre-built HTML at: %s", htmlPath);

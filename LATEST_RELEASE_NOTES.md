@@ -4,6 +4,7 @@
 
 Bugs addressed in this release:
 
+* [#880](../../issues/880) If app location moves on windows, resources are lost
 * [#914](../../issues/914) Improve the way that the toolbar buttons look
 
 Other changes:

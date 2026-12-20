@@ -102,7 +102,7 @@ void HelpDialog::LoadTopic(const std::string& topicId)
             "<html><body><h1>Help topic not found</h1><p>Topic: " + wxString(topicId) + "</p></body></html>", "");
     } else {
         // Convert file path to file:// URL
-        wxString fileUrl = "file:///" + wxString(filePath);
+        wxString fileUrl = "file:///" + wxString::FromUTF8(filePath);
         fileUrl.Replace("\\", "/");
 
         wxLogDebug("LoadTopic: topicId='%s', loading URL='%s'", topicId, fileUrl);
@@ -132,7 +132,7 @@ void HelpDialog::OnBack(wxCommandEvent&)
 
     std::string filePath = mHelpManager.GetHelpTopicPath(topicId);
     if (!filePath.empty()) {
-        wxString fileUrl = "file:///" + wxString(filePath);
+        wxString fileUrl = "file:///" + wxString::FromUTF8(filePath);
         fileUrl.Replace("\\", "/");
         mWebView->LoadURL(fileUrl);
     }
@@ -158,7 +158,7 @@ void HelpDialog::OnForward(wxCommandEvent&)
 
     std::string filePath = mHelpManager.GetHelpTopicPath(topicId);
     if (!filePath.empty()) {
-        wxString fileUrl = "file:///" + wxString(filePath);
+        wxString fileUrl = "file:///" + wxString::FromUTF8(filePath);
         fileUrl.Replace("\\", "/");
         mWebView->LoadURL(fileUrl);
     }

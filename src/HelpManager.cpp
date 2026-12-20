@@ -32,7 +32,7 @@
 
 auto HelpManager::LoadHelpHtmlDirectory(const std::string& htmlPath) -> bool
 {
-    wxString wxHtmlPath(htmlPath);
+    auto wxHtmlPath = wxString::FromUTF8(htmlPath);
     mHelpPath = htmlPath;
     mTopicsHtml.clear();
     mTopicMetadata.clear();
@@ -100,7 +100,7 @@ void HelpManager::LoadHtmlFile(const wxString& filePath)
 
     // Generate topic ID from relative path
     wxString relativePath = filePath;
-    wxString wxHelpPath(mHelpPath);
+    auto wxHelpPath = wxString::FromUTF8(mHelpPath);
     relativePath.Replace(wxHelpPath + wxFILE_SEP_PATH, "");
     relativePath.Replace(wxFILE_SEP_PATH, "/");
     relativePath.Replace(".html", "");
@@ -112,7 +112,7 @@ void HelpManager::LoadHtmlFile(const wxString& filePath)
     HelpTopic topic;
     topic.id = topicId;
     topic.title = topicId;
-    topic.path = std::string(filePath.mb_str());
+    topic.path = filePath.utf8_string();
     mTopicMetadata[topicId] = topic;
 }
 

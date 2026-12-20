@@ -30,6 +30,7 @@
 #include "CalChartDoc.h"
 #include "CalChartShowMode.h"
 #include "CalChartUtils.h"
+#include "RuntimeResources.h"
 #include "basic_ui.h"
 #include "platconf.h"
 
@@ -63,6 +64,9 @@
 
 auto GetImageDir()
 {
+#if defined(__WXMSW__)
+    return CalChart::RuntimeResources::Common() + wxFILE_SEP_PATH;
+#else
 #if defined(__APPLE__) && (__APPLE__)
     const static auto kImageDir = wxStandardPaths::Get().GetResourcesDir().Append("/");
 #else
@@ -71,6 +75,7 @@ auto GetImageDir()
                                       .Append(PATH_SEPARATOR "Resources" PATH_SEPARATOR);
 #endif
     return kImageDir;
+#endif
 }
 
 static constexpr auto kStartingViewPoint

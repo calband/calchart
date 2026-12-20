@@ -1,6 +1,8 @@
 #include "ViewerServer.h"
 #include "CalChartDoc.h"
 #include "CalChartViewerHtml.h"
+#include "RuntimeResources.h"
+#include <filesystem>
 #include <fstream>
 #include <httplib.h>
 #include <iostream>
@@ -20,7 +22,9 @@ std::string GetViewerAssetsPath()
     return std::string(CMAKE_VIEWER_SOURCE_DIR);
 #else
     // Release build: assets bundled in Resources
-#ifdef __APPLE__
+#ifdef __WXMSW__
+    return (CalChart::RuntimeResources::Root() + wxFILE_SEP_PATH + "viewer").utf8_string();
+#elif defined(__APPLE__)
     // macOS: Assets in CalChart.app/Contents/Resources/viewer/
     wxString resourcesDir = wxStandardPaths::Get().GetResourcesDir();
     wxString viewerPath = resourcesDir + wxFILE_SEP_PATH + "viewer";
@@ -171,7 +175,11 @@ public:
 
                 wxLogDebug("ViewerServer: Static asset requested: %s", path.c_str());
 
+#ifdef __WXMSW__
+                std::ifstream file(std::filesystem::path(wxString::FromUTF8(path).ToStdWstring()), std::ios::binary);
+#else
                 std::ifstream file(path, std::ios::binary);
+#endif
                 if (file) {
                     std::string content((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
 
