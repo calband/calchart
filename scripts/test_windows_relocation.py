@@ -44,7 +44,7 @@ def main():
         relocated = root / "moved" / "CalChart.exe"
         relocated.parent.mkdir()
         shutil.copy2(executable, relocated)
-        subprocess.run([helper, relocated], cwd=root, check=True)
+        subprocess.run([helper, relocated], cwd=root, check=True, timeout=60)
         process = subprocess.Popen([relocated], cwd=root)
         window = None
         try:

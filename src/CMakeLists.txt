@@ -411,6 +411,7 @@ endif()
 add_test(NAME WindowsRelocatedResources
   COMMAND "${PYTHON_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/test_windows_relocation.py"
     "$<TARGET_FILE:CalChart>" "$<TARGET_FILE:WindowsResourcesTest>")
+set_tests_properties(WindowsRelocatedResources PROPERTIES TIMEOUT 180)
 
 add_custom_command(
   TARGET CalChart POST_BUILD

@@ -58,6 +58,9 @@ auto HelpManager::LoadHelpHtmlDirectory(const std::string& htmlPath) -> bool
     // Recursively load all HTML files
     std::function<void(const wxString&)> loadDir = [&](const wxString& dirPath) {
         wxDir subDir(dirPath);
+        if (!subDir.IsOpened()) {
+            throw HelpFileError("Could not open help directory: " + dirPath.ToStdString(wxConvUTF8));
+        }
         wxString fn;
         bool found = subDir.GetFirst(&fn, "*", wxDIR_FILES | wxDIR_DIRS);
 
@@ -77,7 +80,7 @@ auto HelpManager::LoadHelpHtmlDirectory(const std::string& htmlPath) -> bool
         }
     };
 
-    loadDir(htmlPath);
+    loadDir(wxHtmlPath);
 
     mTopicsHtml.swap(loaded.mTopicsHtml);
     mTopicMetadata.swap(loaded.mTopicMetadata);
