@@ -166,7 +166,7 @@ jobs:
       run: cmake --build ${{github.workspace}}/build --config ${{matrix.build_type}}
 
     - name: Test
-      run: ctest --verbose --test-dir ${{github.workspace}}/build
+      run: ctest --verbose --test-dir ${{github.workspace}}/build -C ${{matrix.build_type}}
 
     # Packaging
     - name: Package (macOS - initial)
@@ -253,6 +253,14 @@ jobs:
       with:
         path: ${{github.workspace}}/build/${{ matrix.config.artifact }}
         name: ${{ matrix.config.artifact_name }}
+
+    - name: Upload portable Windows executable
+      if: matrix.config.os == 'windows-latest' && matrix.build_type == 'Release'
+      uses: actions/upload-artifact@v4
+      with:
+        path: ${{github.workspace}}/build/src/Release/CalChart.exe
+        name: CalChart-Windows-Portable
+        if-no-files-found: error
 
   release:
     if: contains(github.ref, 'tags/v')

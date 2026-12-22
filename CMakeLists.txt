@@ -56,6 +56,8 @@ include_directories(${CMAKE_CURRENT_BINARY_DIR}/version)
 # CTests section
 if(NOT MSVC)
   include(CTest)
+else()
+  enable_testing()
 endif()
 
 # Documentation

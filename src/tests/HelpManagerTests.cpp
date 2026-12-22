@@ -13,20 +13,22 @@ namespace {
 
 class HelpDirectory {
 public:
-    HelpDirectory()
+    explicit HelpDirectory(wxString const& prefix = "calchart-help-test")
     {
-        auto temporaryFile = wxFileName::CreateTempFileName("calchart-help-test");
+        auto temporaryFile = wxFileName::CreateTempFileName(prefix);
         if (temporaryFile.empty() || !wxRemoveFile(temporaryFile) || !wxMkdir(temporaryFile)) {
             throw std::runtime_error("Could not create temporary help directory");
         }
-        path = temporaryFile.ToStdString();
+        path = temporaryFile.ToStdString(wxConvUTF8);
     }
 
     ~HelpDirectory()
     {
         std::error_code error;
         std::filesystem::permissions(path / "unreadable.html", std::filesystem::perms::owner_all, error);
+        std::filesystem::permissions(path / "unreadable", std::filesystem::perms::owner_all, error);
         std::filesystem::remove(path / "unreadable.html", error);
+        std::filesystem::remove(path / "unreadable", error);
         std::filesystem::remove(path / "index.html", error);
         std::filesystem::remove(path, error);
     }
@@ -69,6 +71,39 @@ TEST_CASE("HelpManager reports a missing help directory", "[help]")
 }
 
 #ifndef _WIN32
+TEST_CASE("HelpManager loads help from a Unicode directory", "[help]")
+{
+    auto directory = HelpDirectory{ wxString::FromUTF8("calchart-help-\xc3\xa9-") };
+    directory.Write("index.html", "<html>Help index</html>");
+    auto manager = HelpManager{};
+
+    REQUIRE(manager.LoadHelpHtmlDirectory(directory.path.string()));
+    CHECK(manager.HasTopic("index"));
+}
+
+TEST_CASE("HelpManager reports an unreadable subdirectory", "[help]")
+{
+    auto directory = HelpDirectory{};
+    directory.Write("index.html", "<html>Help index</html>");
+    auto const unreadable = directory.path / "unreadable";
+    std::filesystem::create_directory(unreadable);
+    std::filesystem::permissions(unreadable, std::filesystem::perms::none);
+    if (access(unreadable.c_str(), R_OK) == 0) {
+        std::filesystem::permissions(unreadable, std::filesystem::perms::owner_all);
+        std::filesystem::remove(unreadable);
+        SKIP("The current user can read directories without read permissions");
+    }
+
+    auto manager = HelpManager{};
+    wxLogNull suppressExpectedError;
+    CHECK_THROWS_AS(manager.LoadHelpHtmlDirectory(directory.path.string()), HelpFileError);
+    CHECK_FALSE(manager.HasTopic("index"));
+    std::filesystem::permissions(unreadable, std::filesystem::perms::owner_all);
+    std::filesystem::remove(unreadable);
+    REQUIRE(manager.LoadHelpHtmlDirectory(directory.path.string()));
+    CHECK(manager.HasTopic("index"));
+}
+
 TEST_CASE("HelpManager throws on an unreadable HTML file without retaining partial content", "[help]")
 {
     auto directory = HelpDirectory{};

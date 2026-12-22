@@ -35,11 +35,13 @@
 #include "CalChartShowMode.h"
 #include "CalChartUtils.h"
 #include "ContinuityEditorPopup.h"
+#include "RuntimeResources.h"
 #include "SystemConfiguration.h"
 #include "ccvers.h"
 #include "platconf.h"
 
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <regex>
@@ -65,12 +67,7 @@ namespace {
 auto FindShowSchemas() -> CalChart::ShowSchemas
 {
     // Get the resources directory path
-#if defined(__APPLE__) && (__APPLE__)
-    auto resourcesDir = wxStandardPaths::Get().GetResourcesDir();
-#else
-    auto resourcesDir = wxFileName(wxStandardPaths::Get().GetExecutablePath()).GetPath();
-    resourcesDir.Append(PATH_SEPARATOR wxT("resources"));
-#endif
+    auto resourcesDir = CalChart::RuntimeResources::Common();
 
     // Check if the resources directory exists
     if (!wxDir::Exists(resourcesDir)) {
@@ -108,7 +105,11 @@ auto FindShowSchemas() -> CalChart::ShowSchemas
 #endif
                 fullPath.Append(filename);
 
+#ifdef __WXMSW__
+                std::ifstream schemaFile(std::filesystem::path(fullPath.ToStdWstring()));
+#else
                 std::ifstream schemaFile(fullPath.utf8_string());
+#endif
                 if (schemaFile.is_open()) {
                     nlohmann::json schemaJson;
                     schemaFile >> schemaJson;

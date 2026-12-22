@@ -4,9 +4,13 @@
 include(${PROJECT_SOURCE_DIR}/cmake/EmbedViewerHtml.cmake)
 
 # Build the viewer as a subdirectory (uses viewer/CMakeLists.txt)
+if(WIN32)
+  find_program(NPM_EXECUTABLE NAMES npm.cmd REQUIRED)
+endif()
 add_subdirectory(${PROJECT_SOURCE_DIR}/viewer ${CMAKE_CURRENT_BINARY_DIR}/viewer)
 
 # Generate viewer HTML header from submodule
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/viewer/index.html")
 set(VIEWER_HTML_HEADER "${CMAKE_CURRENT_BINARY_DIR}/generated/CalChartViewerHtml.h")
 embed_viewer_html(CalChart "${PROJECT_SOURCE_DIR}/viewer" "${VIEWER_HTML_HEADER}")
 
@@ -195,6 +199,8 @@ add_executable(
   ViewerPreviewDialog.h
   ViewerServer.cpp
   ViewerServer.h
+  RuntimeResources.cpp
+  RuntimeResources.h
   ${VIEWER_HTML_HEADER}
   basic_ui.cpp
   basic_ui.h
@@ -230,7 +236,7 @@ target_include_directories(
 )
 
 # In debug builds, define the viewer source directory for live editing
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT WIN32)
   target_compile_definitions(
     CalChart
     PRIVATE
@@ -351,6 +357,62 @@ if(WIN32)
 
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT "CalChart")
 set_target_properties(CalChart PROPERTIES WIN32_EXECUTABLE TRUE)
+
+if(NOT TARGET calchart_viewer_assets)
+  message(FATAL_ERROR "Node.js and npm are required to embed Windows viewer resources")
+endif()
+file(GLOB_RECURSE WINDOWS_RESOURCE_INPUTS CONFIGURE_DEPENDS
+  "${PROJECT_SOURCE_DIR}/resources/common/*"
+  "${PROJECT_SOURCE_DIR}/viewer/js/*"
+  "${PROJECT_SOURCE_DIR}/viewer/css/*"
+  "${PROJECT_SOURCE_DIR}/viewer/img/*"
+)
+set(WINDOWS_RESOURCE_ARCHIVE "${CMAKE_CURRENT_BINARY_DIR}/generated/windows_resources.zip")
+set(WINDOWS_RESOURCE_RC "${CMAKE_CURRENT_BINARY_DIR}/generated/windows_resources.rc")
+add_custom_command(
+  OUTPUT "${WINDOWS_RESOURCE_RC}" "${WINDOWS_RESOURCE_ARCHIVE}"
+  COMMAND cmd /c "${NPM_EXECUTABLE}" run build
+  COMMAND "${PYTHON_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/create_windows_resources.py"
+    --source "${PROJECT_SOURCE_DIR}"
+    --help-dir "${CMAKE_BINARY_DIR}/docs/html"
+    --archive "${WINDOWS_RESOURCE_ARCHIVE}"
+    --rc "${WINDOWS_RESOURCE_RC}"
+  DEPENDS
+    "${PROJECT_SOURCE_DIR}/scripts/create_windows_resources.py"
+    "${PROJECT_SOURCE_DIR}/viewer/index.html"
+    "${PROJECT_SOURCE_DIR}/viewer/Gruntfile.js"
+    "${PROJECT_SOURCE_DIR}/viewer/package.json"
+    "${PROJECT_SOURCE_DIR}/viewer/package-lock.json"
+    "${PROJECT_SOURCE_DIR}/viewer/build/js/application.js"
+    "${PROJECT_SOURCE_DIR}/viewer/build/css/app.css"
+    "${CMAKE_BINARY_DIR}/docs/.html_built"
+    ${WINDOWS_RESOURCE_INPUTS}
+    build_help_html calchart_viewer_assets
+  COMMENT "Embedding Windows application resources"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/viewer"
+  VERBATIM
+)
+target_sources(CalChart PRIVATE "${WINDOWS_RESOURCE_RC}")
+
+add_executable(WindowsResourcesTest
+  tests/WindowsResourcesTest.cpp
+  RuntimeResources.cpp
+  HelpManager.cpp
+)
+SetupCompilerForTarget(WindowsResourcesTest)
+target_include_directories(WindowsResourcesTest PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(WindowsResourcesTest PRIVATE ${wxWidgets_LIBRARIES})
+if(MINGW)
+  target_link_options(WindowsResourcesTest PRIVATE -municode)
+endif()
+if(WEBVIEW2_LOADER_LIB)
+  target_link_libraries(WindowsResourcesTest PRIVATE "${WEBVIEW2_LOADER_LIB}")
+endif()
+add_test(NAME WindowsRelocatedResources
+  COMMAND "${PYTHON_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/test_windows_relocation.py"
+    "$<TARGET_FILE:CalChart>" "$<TARGET_FILE:WindowsResourcesTest>")
+set_tests_properties(WindowsRelocatedResources PROPERTIES TIMEOUT 180)
+
 add_custom_command(
   TARGET CalChart POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_directory

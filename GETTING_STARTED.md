@@ -14,6 +14,7 @@ The CalChart3 code tries to be self contained, but it has several external depen
 - **Pandoc**: Required for converting help documentation from Markdown to HTML
 - **CMake**: Build system generator
 - **vcpkg**: C++ dependency manager
+- **Node.js and npm**: Required for Windows builds; used to build the viewer
 
 ### macOS Steps
 
@@ -50,7 +51,28 @@ After setting the environment variable, restart your terminal for the changes to
 
 ### Windows Steps
 
-We recommend using [chocolatey](https://chocolatey.org) for the package manager for Windows.  
+Windows builds require Node.js and npm to build and embed the viewer. Install
+Node.js LTS with [Windows Package Manager (winget)](https://learn.microsoft.com/windows/package-manager/winget/):
+
+```powershell
+winget install --id OpenJS.NodeJS.LTS --exact
+```
+
+On supported Windows 10 and Windows 11 installations, winget is provided by
+App Installer; see the linked Microsoft instructions if it is missing.
+`npm.cmd` is included with Node.js. After installation, close and reopen
+PowerShell and VS Code so they pick up the updated PATH, then verify both tools:
+
+```powershell
+node --version
+npm.cmd --version
+```
+
+If `winget` is unavailable, you can instead install Node.js from
+[nodejs.org](https://nodejs.org/) or use Chocolatey (`choco install nodejs-lts`).
+Use one method for each tool rather than installing it through multiple package managers.
+
+For the remaining build tools, this guide uses [Chocolatey](https://chocolatey.org):
 
 First, go to https://chocolatey.org/install and follow the installation instructions. You'll need to run PowerShell as Administrator:
 1. Press Windows key, type "PowerShell"
@@ -118,7 +140,9 @@ cd calchart
 git submodule update --init --recursive
 ```
 
-**Note:** The CalChart viewer will be built automatically as part of the CMake build process if Node.js is installed. If you don't have Node.js and want the full viewer functionality, install it from [nodejs.org](https://nodejs.org/) before building.
+**Note:** The CalChart viewer is built automatically as part of the CMake build
+process when Node.js is installed. Node.js and npm are required for Windows builds;
+on macOS and Linux, install them if you want to build the viewer.
 
 You should see the project being downloaded, and it should appear to be similar to:
 ```

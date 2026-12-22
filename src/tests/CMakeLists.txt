@@ -7,8 +7,10 @@ add_executable(CalChartTests
   ${CMAKE_CURRENT_SOURCE_DIR}/DrawingLayoutTests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/DiagnosticInfoTests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/HelpManagerTests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/RuntimeResourcesTests.cpp
   ${PROJECT_SOURCE_DIR}/src/DiagnosticInfo.cpp
   ${PROJECT_SOURCE_DIR}/src/HelpManager.cpp
+  ${PROJECT_SOURCE_DIR}/src/RuntimeResources.cpp
 )
 
 SetupCompilerForTarget(CalChartTests)

@@ -32,7 +32,7 @@
 
 auto HelpManager::LoadHelpHtmlDirectory(const std::string& htmlPath) -> bool
 {
-    wxString wxHtmlPath(htmlPath);
+    auto wxHtmlPath = wxString::FromUTF8(htmlPath);
     mHelpPath = htmlPath;
     mTopicsHtml.clear();
     mTopicMetadata.clear();
@@ -58,6 +58,9 @@ auto HelpManager::LoadHelpHtmlDirectory(const std::string& htmlPath) -> bool
     // Recursively load all HTML files
     std::function<void(const wxString&)> loadDir = [&](const wxString& dirPath) {
         wxDir subDir(dirPath);
+        if (!subDir.IsOpened()) {
+            throw HelpFileError("Could not open help directory: " + dirPath.ToStdString(wxConvUTF8));
+        }
         wxString fn;
         bool found = subDir.GetFirst(&fn, "*", wxDIR_FILES | wxDIR_DIRS);
 
@@ -77,7 +80,7 @@ auto HelpManager::LoadHelpHtmlDirectory(const std::string& htmlPath) -> bool
         }
     };
 
-    loadDir(htmlPath);
+    loadDir(wxHtmlPath);
 
     mTopicsHtml.swap(loaded.mTopicsHtml);
     mTopicMetadata.swap(loaded.mTopicMetadata);
@@ -100,7 +103,7 @@ void HelpManager::LoadHtmlFile(const wxString& filePath)
 
     // Generate topic ID from relative path
     wxString relativePath = filePath;
-    wxString wxHelpPath(mHelpPath);
+    auto wxHelpPath = wxString::FromUTF8(mHelpPath);
     relativePath.Replace(wxHelpPath + wxFILE_SEP_PATH, "");
     relativePath.Replace(wxFILE_SEP_PATH, "/");
     relativePath.Replace(".html", "");
@@ -112,7 +115,7 @@ void HelpManager::LoadHtmlFile(const wxString& filePath)
     HelpTopic topic;
     topic.id = topicId;
     topic.title = topicId;
-    topic.path = std::string(filePath.mb_str());
+    topic.path = filePath.utf8_string();
     mTopicMetadata[topicId] = topic;
 }
 

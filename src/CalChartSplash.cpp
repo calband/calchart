@@ -77,13 +77,7 @@ auto BitmapWithBandIcon(wxSize const& size)
 {
 
     wxImage image;
-#if defined(__APPLE__) && (__APPLE__)
-    const static auto kImageDir = wxStandardPaths::Get().GetResourcesDir().Append("/calchart.png");
-#else
-    const static auto kImageDir = wxFileName(wxStandardPaths::Get().GetExecutablePath())
-                                      .GetPath()
-                                      .Append(PATH_SEPARATOR wxT("resources") PATH_SEPARATOR wxT("calchart.png"));
-#endif
+    const static auto kImageDir = ResolveResourcePath("calchart.png");
     if (image.LoadFile(kImageDir)) {
         if (size != wxDefaultSize) {
             image = image.Scale(size.GetX(), size.GetY(), wxIMAGE_QUALITY_HIGH);
