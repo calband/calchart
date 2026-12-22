@@ -56,30 +56,22 @@ auto SNAPGRID(CalChart::Coord::units a, CalChart::Coord::units n, CalChart::Coor
     return a2;
 }
 
-auto GenerateShapeBasedCommands(std::optional<CalChart::SelectTool> const& selectTool, CalChart::MovePointsTool const* movePointsTool, CalChart::Configuration const& config) -> std::vector<CalChart::Draw::DrawCommand>
+auto GenerateShapeBasedCommands(std::optional<CalChart::SelectTool> const& selectTool,
+    CalChart::MovePointsTool const* movePointsTool, CalChart::Configuration const& config)
+    -> std::vector<CalChart::Draw::DrawCommand>
 {
     auto drawCmds = std::vector<CalChart::Draw::DrawCommand>{};
     if (selectTool) {
-        CalChart::append(
-            drawCmds,
-            selectTool->GenerateDrawCommands());
+        CalChart::append(drawCmds, selectTool->GenerateDrawCommands());
     }
     if (movePointsTool) {
-        CalChart::append(
-            drawCmds,
-            movePointsTool->GenerateDrawCommands());
+        CalChart::append(drawCmds, movePointsTool->GenerateDrawCommands());
     }
-    return {
-        CalChart::Draw::withBrush(
-            CalChart::Brush::TransparentBrush(),
-            CalChart::Draw::withPen(
-                CalChart::toPen(config.Get_CalChartBrushAndPen(CalChart::Colors::SHAPES)),
-                drawCmds))
-    };
+    return { CalChart::Draw::withBrush(CalChart::Brush::TransparentBrush(),
+        CalChart::Draw::withPen(CalChart::toPen(config.Get_CalChartBrushAndPen(CalChart::Colors::SHAPES)), drawCmds)) };
 }
 
-template <typename Function>
-struct Defer {
+template <typename Function> struct Defer {
     Defer(Function function)
         : function(function)
     {
@@ -94,7 +86,8 @@ private:
     Function function;
 };
 
-auto clipPointsToView(CalChartView const& view, CalChart::MovePointsTool const& tool, CalChart::MarcherToPosition const& points, std::function<CalChart::Coord(CalChart::Coord c)> snapper)
+auto clipPointsToView(CalChartView const& view, CalChart::MovePointsTool const& tool,
+    CalChart::MarcherToPosition const& points, std::function<CalChart::Coord(CalChart::Coord c)> snapper)
 {
     auto result = CalChart::MarcherToPosition{};
     for (auto i : tool.TransformPoints(points)) {
@@ -129,15 +122,9 @@ FieldCanvas::FieldCanvas(wxWindow* parent, CalChartView* view, float def_zoom, C
     super::SetZoom(def_zoom);
 }
 
-void FieldCanvas::Init()
-{
-    SetCanvasSize(fDIP(wxSize{ mView->GetShowFullSize().x, mView->GetShowFullSize().y }));
-}
+void FieldCanvas::Init() { SetCanvasSize(fDIP(wxSize{ mView->GetShowFullSize().x, mView->GetShowFullSize().y })); }
 
-void FieldCanvas::SetView(CalChartView* view)
-{
-    mView = view;
-}
+void FieldCanvas::SetView(CalChartView* view) { mView = view; }
 
 // Painting involves deferring to the view as it has much of the information about how to draw consistently
 // across several different widgets
@@ -148,43 +135,48 @@ void FieldCanvas::OnFieldPaint(wxPaintEvent& event)
 }
 
 namespace {
-auto CurveControlPointsToDrawCommands(std::vector<CalChart::Coord> const& points, CalChart::Coord::units boxSize) -> std::vector<CalChart::Draw::DrawCommand>
+auto CurveControlPointsToDrawCommands(std::vector<CalChart::Coord> const& points, CalChart::Coord::units boxSize)
+    -> std::vector<CalChart::Draw::DrawCommand>
 {
-    return CalChart::Ranges::ToVector<CalChart::Draw::DrawCommand>(points | std::views::transform([boxSize](auto&& point) {
-        return CalChart::Draw::Rectangle(point - CalChart::Coord(boxSize, boxSize) / 2, CalChart::Coord(boxSize, boxSize));
-    }));
+    return CalChart::Ranges::ToVector<CalChart::Draw::DrawCommand>(
+        points | std::views::transform([boxSize](auto&& point) {
+            return CalChart::Draw::Rectangle(
+                point - CalChart::Coord(boxSize, boxSize) / 2, CalChart::Coord(boxSize, boxSize));
+        }));
 }
 
-auto GenerateCurves(CalChart::Curve const& curve, CalChart::Configuration const& config) -> std::vector<CalChart::Draw::DrawCommand>
+auto GenerateCurves(CalChart::Curve const& curve, CalChart::Configuration const& config)
+    -> std::vector<CalChart::Draw::DrawCommand>
 {
     auto boxSize = CalChart::Float2CoordUnits(config.Get_ControlPointRatio());
     auto drawCmds = std::vector<CalChart::Draw::DrawCommand>{
         CalChart::Draw::withBrushAndPen(
-            config.Get_CalChartBrushAndPen(CalChart::Colors::DRAW_CURVE),
-            curve.GetCC_DrawCommand()),
-        CalChart::Draw::withBrushAndPen(
-            config.Get_CalChartBrushAndPen(CalChart::Colors::DRAW_CURVE_CONTROL_POINT),
+            config.Get_CalChartBrushAndPen(CalChart::Colors::DRAW_CURVE), curve.GetCC_DrawCommand()),
+        CalChart::Draw::withBrushAndPen(config.Get_CalChartBrushAndPen(CalChart::Colors::DRAW_CURVE_CONTROL_POINT),
             CurveControlPointsToDrawCommands(curve.GetControlPoints(), boxSize)),
     };
     return drawCmds;
 }
 
-auto DrawCurve(CalChart::Curve const& curve, std::set<size_t> selectedPoints, CalChart::Configuration const& config) -> std::vector<CalChart::Draw::DrawCommand>
+auto DrawCurve(CalChart::Curve const& curve, std::set<size_t> selectedPoints, CalChart::Configuration const& config)
+    -> std::vector<CalChart::Draw::DrawCommand>
 {
     auto drawCmds = GenerateCurves(curve, config);
     auto boxSize = 2 * CalChart::Float2CoordUnits(config.Get_ControlPointRatio());
     CalChart::append(drawCmds,
-        CalChart::Draw::withBrushAndPen(
-            config.Get_CalChartBrushAndPen(CalChart::Colors::DRAW_CURVE_CONTROL_POINT),
-            selectedPoints | std::views::transform([&curve](auto&& index) { return curve.GetControlPoints().at(index); })
-                | std::views::transform([boxSize](auto&& point) {
-                      return CalChart::Draw::Rectangle(point - CalChart::Coord(boxSize, boxSize) / 2, CalChart::Coord(boxSize, boxSize));
-                  })));
+        CalChart::Draw::withBrushAndPen(config.Get_CalChartBrushAndPen(CalChart::Colors::DRAW_CURVE_CONTROL_POINT),
+            selectedPoints | std::views::transform([&curve](auto&& index) {
+                return curve.GetControlPoints().at(index);
+            }) | std::views::transform([boxSize](auto&& point) {
+                return CalChart::Draw::Rectangle(
+                    point - CalChart::Coord(boxSize, boxSize) / 2, CalChart::Coord(boxSize, boxSize));
+            })));
     return drawCmds;
 }
 
 // given a curve, and a selection list, figure out the newest points to use:
-auto MergeCurvePoints(std::vector<CalChart::MarcherIndex> curveMarchers, double lengthOffset, CalChart::SelectionList const& selected) -> std::vector<CalChart::MarcherIndex>
+auto MergeCurvePoints(std::vector<CalChart::MarcherIndex> curveMarchers, double lengthOffset,
+    CalChart::SelectionList const& selected) -> std::vector<CalChart::MarcherIndex>
 {
     // first remove all selected marchers from the curve
     auto begin = curveMarchers.begin();
@@ -224,12 +216,10 @@ void FieldCanvas::OnPaint(wxPaintEvent&, CalChart::Configuration const& config)
     // draw the move points dots
     auto origin = mView->GetShowFieldOffset();
     auto drawCmds = mView->GeneratePhantomPointsDrawCommands(mUncommittedMovePoints);
-    CalChart::append(drawCmds,
-        GenerateShapeBasedCommands(mSelectTool, mMovePointsTool.get(), config));
+    CalChart::append(drawCmds, GenerateShapeBasedCommands(mSelectTool, mMovePointsTool.get(), config));
 
     if (mCurve.has_value()) {
-        CalChart::append(drawCmds,
-            DrawCurve(mCurve->mCurve, mCurve->mPointsSelected, config));
+        CalChart::append(drawCmds, DrawCurve(mCurve->mCurve, mCurve->mPointsSelected, config));
     }
 
     wxCalChart::Draw::DrawCommandList(dc, drawCmds + origin);
@@ -312,8 +302,10 @@ void FieldCanvas::OnMouseLeftDown_Normal(CalChart::Coord pos, bool shiftDown, bo
     auto select = CalChart::SelectionList{ *foundMarcher };
     if (altDown) {
         mView->ToggleSelection(select);
-    } else {
+    } else if (mConfig.Get_GreedyGrab() || shiftDown) {
         mView->AddToSelection(select);
+    } else if (!mView->GetSelectionList().contains(*foundMarcher)) {
+        mView->SetSelectionList(select);
     }
 
     mMovePointsTool = CalChart::MovePointsTool::Create(CalChart::MoveMode::Normal);
@@ -347,15 +339,14 @@ void FieldCanvas::OnMouseLeftDown_DrawingCurve(CalChart::Coord pos, bool shiftDo
 {
     if (!mCurve || mCurve->mExistingCurve) {
         // If we clicked on a curve point without a marcher, modify that point.
-        if (auto foundCurveControls = mView->FindCurveControlPoint(pos);
-            foundCurveControls.has_value()) {
+        if (auto foundCurveControls = mView->FindCurveControlPoint(pos); foundCurveControls.has_value()) {
             // forget any selection
-            OnMouseLeftDown_FoundCurveControl(std::get<0>(*foundCurveControls), std::get<1>(*foundCurveControls), shiftDown, altDown);
+            OnMouseLeftDown_FoundCurveControl(
+                std::get<0>(*foundCurveControls), std::get<1>(*foundCurveControls), shiftDown, altDown);
             return;
         }
         // If we clicked on a curve without a marcher, select the whole curve.
-        if (auto foundCurve = mView->FindCurve(pos);
-            foundCurve.has_value()) {
+        if (auto foundCurve = mView->FindCurve(pos); foundCurve.has_value()) {
             OnMouseLeftDown_FoundCurve(std::get<0>(*foundCurve));
             return;
         }
@@ -372,20 +363,20 @@ void FieldCanvas::OnMouseLeftDown_DrawingCurve(CalChart::Coord pos, bool shiftDo
     mCurve->mCurve.Append(pos);
 }
 
-void FieldCanvas::OnMouseLeftDown_FoundCurveControl(size_t curveIndex, size_t curveControl, bool shiftDown, bool altDown)
+void FieldCanvas::OnMouseLeftDown_FoundCurveControl(
+    size_t curveIndex, size_t curveControl, bool shiftDown, bool altDown)
 {
     // What are the cases?
     // If we don't have a curve, then get the curve and the point -- shifts/alts don't matter here
     // If we have a different curve, then treat it like we don't have a curve.
     // If we are already selecting the curve, then shift means add it, alt means toggle,
-    if (!mCurve.has_value() || (mCurve->mExistingCurve.has_value() && mCurve->mExistingCurve->mCurveSelected != curveIndex)) {
-        mCurve = CurveDrawInfo{
-            .mCurve = mView->GetCurveOnCurrentSheet(curveIndex),
+    if (!mCurve.has_value()
+        || (mCurve->mExistingCurve.has_value() && mCurve->mExistingCurve->mCurveSelected != curveIndex)) {
+        mCurve = CurveDrawInfo{ .mCurve = mView->GetCurveOnCurrentSheet(curveIndex),
             .mPointsSelected = std::set{ curveControl },
             .mExistingCurve = ExistingCurveInfo{
                 .mCurveSelected = curveIndex,
-            }
-        };
+            } };
     } else {
         if (!shiftDown && !altDown) {
             mCurve->mPointsSelected.clear();
@@ -447,10 +438,13 @@ void FieldCanvas::OnMouseLeftUp(wxMouseEvent& event)
         if (mMovePointsTool->IsDone()) {
             if (auto foundCurve = mView->FindCurve(pos);
                 GetCurrentMove() == CalChart::MoveMode::Normal && foundCurve.has_value()) {
-                auto currentPointsOnCurve = MergeCurvePoints(mView->GetMarchersAssignedToCurve(std::get<0>(*foundCurve)), std::get<2>(*foundCurve), mView->GetSelectionList());
+                auto currentPointsOnCurve
+                    = MergeCurvePoints(mView->GetMarchersAssignedToCurve(std::get<0>(*foundCurve)),
+                        std::get<2>(*foundCurve), mView->GetSelectionList());
                 mView->DoAssignPointsToCurve(std::get<0>(*foundCurve), currentPointsOnCurve);
             } else {
-                mView->DoMovePoints(clipPointsToView(*mView, *mMovePointsTool, mView->GetSelectedPoints(), [this](CalChart::Coord coord) { return SnapToGrid(coord); }));
+                mView->DoMovePoints(clipPointsToView(*mView, *mMovePointsTool, mView->GetSelectedPoints(),
+                    [this](CalChart::Coord coord) { return SnapToGrid(coord); }));
             }
             EndDrag();
             mView->SetCurrentMove(CalChart::MoveMode::Normal);
@@ -508,10 +502,7 @@ void FieldCanvas::OnMouseLeftDoubleClick_FoundCurve(CalChart::Coord pos, size_t 
 }
 
 // Allow right click  to close polygons
-void FieldCanvas::OnMouseRightDown(wxMouseEvent& event)
-{
-    OnMouseLeftDoubleClick(event);
-}
+void FieldCanvas::OnMouseRightDown(wxMouseEvent& event) { OnMouseLeftDoubleClick(event); }
 
 // Allow clicking within pixels to close polygons
 void FieldCanvas::OnMouseMove(wxMouseEvent& event)
@@ -542,7 +533,8 @@ void FieldCanvas::OnMouseMove(wxMouseEvent& event)
     }
 
     // if we are dragging with the left mouse down OR we are moving with the poly selection tool
-    if ((event.Dragging() && event.LeftIsDown()) || (event.Moving() && mSelectTool && (CalChart::Select::Poly == mView->GetSelect()))) {
+    if ((event.Dragging() && event.LeftIsDown())
+        || (event.Moving() && mSelectTool && (CalChart::Select::Poly == mView->GetSelect()))) {
         MoveDrag(pos);
         return;
     }
@@ -569,14 +561,12 @@ void FieldCanvas::OnMouseMove_DragCurveControlPoint(CalChart::Coord pos)
         points.at(index) += translate;
     }
 
-    mCurve = CurveDrawInfo{
-        .mCurve = CalChart::Curve(points),
+    mCurve = CurveDrawInfo{ .mCurve = CalChart::Curve(points),
         .mPointsSelected = mCurve->mPointsSelected,
         .mExistingCurve = ExistingCurveInfo{
             .mCurveSelected = mCurve->mExistingCurve->mCurveSelected,
             .mShouldFlush = true,
-        }
-    };
+        } };
 }
 
 void FieldCanvas::OnDelete_Curve()
@@ -602,10 +592,7 @@ void FieldCanvas::OnDelete_Curve()
     mCurve = std::nullopt;
 }
 
-void FieldCanvas::OnEscape_Curve()
-{
-    mCurve = std::nullopt;
-}
+void FieldCanvas::OnEscape_Curve() { mCurve = std::nullopt; }
 
 void FieldCanvas::MoveDrag(CalChart::Coord end)
 {
@@ -619,8 +606,10 @@ void FieldCanvas::MoveDrag(CalChart::Coord end)
     }
     if (auto foundCurve = mView->FindCurve(end);
         GetCurrentMove() == CalChart::MoveMode::Normal && foundCurve.has_value()) {
-        auto currentPointsOnCurve = MergeCurvePoints(mView->GetMarchersAssignedToCurve(std::get<0>(*foundCurve)), std::get<2>(*foundCurve), mView->GetSelectionList());
-        auto points = mView->GetCurveOnCurrentSheet(std::get<0>(*foundCurve)).GetPointsOnLine(currentPointsOnCurve.size());
+        auto currentPointsOnCurve = MergeCurvePoints(mView->GetMarchersAssignedToCurve(std::get<0>(*foundCurve)),
+            std::get<2>(*foundCurve), mView->GetSelectionList());
+        auto points
+            = mView->GetCurveOnCurrentSheet(std::get<0>(*foundCurve)).GetPointsOnLine(currentPointsOnCurve.size());
         mUncommittedMovePoints.clear();
         for (auto&& thething : CalChart::Ranges::zip_view(currentPointsOnCurve, points)) {
             mUncommittedMovePoints[std::get<0>(thething)] = std::get<1>(thething);
@@ -630,7 +619,8 @@ void FieldCanvas::MoveDrag(CalChart::Coord end)
     if (mMovePointsTool) {
         mMovePointsTool->OnMove(end, [this](auto c) { return SnapToolToGrid(c); });
         if (mMovePointsTool->IsReadyForMoving()) {
-            mUncommittedMovePoints = clipPointsToView(*mView, *mMovePointsTool, mView->GetSelectedPoints(), [this](CalChart::Coord coord) { return SnapToGrid(coord); });
+            mUncommittedMovePoints = clipPointsToView(*mView, *mMovePointsTool, mView->GetSelectedPoints(),
+                [this](CalChart::Coord coord) { return SnapToGrid(coord); });
         }
     }
 }
@@ -739,22 +729,18 @@ auto FieldCanvas::SnapToGrid(CalChart::Coord c) -> CalChart::Coord
 {
     auto [gridn, grids] = static_cast<CalChartFrame*>(GetParent())->GridChoice();
 
-    return {
-        c.x = SNAPGRID(c.x, gridn, grids),
+    return { c.x = SNAPGRID(c.x, gridn, grids),
         // Adjust so 4 step grid will be on visible grid
-        c.y = SNAPGRID(c.y - CalChart::Int2CoordUnits(2), gridn, grids) + CalChart::Int2CoordUnits(2)
-    };
+        c.y = SNAPGRID(c.y - CalChart::Int2CoordUnits(2), gridn, grids) + CalChart::Int2CoordUnits(2) };
 }
 
 auto FieldCanvas::SnapToolToGrid(CalChart::Coord c) -> CalChart::Coord
 {
     auto [gridn, grids] = static_cast<CalChartFrame*>(GetParent())->ToolGridChoice();
 
-    return {
-        c.x = SNAPGRID(c.x, gridn, grids),
+    return { c.x = SNAPGRID(c.x, gridn, grids),
         // Adjust so 4 step grid will be on visible grid
-        c.y = SNAPGRID(c.y - CalChart::Int2CoordUnits(2), gridn, grids) + CalChart::Int2CoordUnits(2)
-    };
+        c.y = SNAPGRID(c.y - CalChart::Int2CoordUnits(2), gridn, grids) + CalChart::Int2CoordUnits(2) };
 }
 
 void FieldCanvas::MoveByKey(direction dir)
@@ -795,15 +781,17 @@ void FieldCanvas::OnMouseLeftDoubleClick_Curve(CalChart::Coord pos)
     }
 
     // If we clicked on a curve point, modify that point.
-    if (auto foundCurve = mView->FindCurve(pos);
-        foundCurve.has_value()) {
+    if (auto foundCurve = mView->FindCurve(pos); foundCurve.has_value()) {
         OnMouseLeftDoubleClick_FoundCurve(pos, std::get<0>(*foundCurve), std::get<1>(*foundCurve));
         return;
     }
 }
 
 CalChart::Select FieldCanvas::GetCurrentSelect() const { return mView ? mView->GetSelect() : CalChart::Select::Box; }
-CalChart::MoveMode FieldCanvas::GetCurrentMove() const { return mView ? mView->GetCurrentMove() : CalChart::MoveMode::Normal; }
+CalChart::MoveMode FieldCanvas::GetCurrentMove() const
+{
+    return mView ? mView->GetCurrentMove() : CalChart::MoveMode::Normal;
+}
 auto FieldCanvas::IsCurveDrawingMode() const -> bool { return mView ? mView->IsDrawingCurve() : false; }
 
 void FieldCanvas::SetCurrentSelect(CalChart::Select select)

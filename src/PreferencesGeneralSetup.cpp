@@ -37,12 +37,14 @@ void GeneralSetup::CreateControls()
         wxUI::VSizer{
             "General Settings",
             VLabelWidget("Autosave Interval", wxUI::TextCtrl{}.withSize({ 100, -1 }).withProxy(mAutoSave_Interval)),
-            VLabelWidget("Ignored update version", wxUI::TextCtrl{}.withSize({ 300, -1 }).withProxy(mIgnoredUpdateVersion)),
+            VLabelWidget(
+                "Ignored update version", wxUI::TextCtrl{}.withSize({ 300, -1 }).withProxy(mIgnoredUpdateVersion)),
             wxUI::CheckBox{ "Beep on animation collisions " }.withProxy(mBeep_On_Collisions),
             wxUI::CheckBox{ "Show Sheet Slider" }.withProxy(mSheetSlider),
             wxUI::CheckBox{ "Scroll Direction: Natural" }.withProxy(mScroll_Natural),
             wxUI::CheckBox{ "Set Sheet is undo-able" }.withProxy(mSetSheet_Undo),
             wxUI::CheckBox{ "Point selection is undo-able" }.withProxy(mSelection_Undo),
+            wxUI::CheckBox{ "Click is Greedy Grab" }.withProxy(mGreedyGrab),
         },
     }
         .fitTo(this);
@@ -59,12 +61,10 @@ void GeneralSetup::InitFromConfig()
     *mScroll_Natural = mConfig.Get_ScrollDirectionNatural();
     *mSetSheet_Undo = mConfig.Get_CommandUndoSetSheet();
     *mSelection_Undo = mConfig.Get_CommandUndoSelection();
+    *mGreedyGrab = mConfig.Get_GreedyGrab();
 }
 
-bool GeneralSetup::TransferDataToWindow()
-{
-    return true;
-}
+bool GeneralSetup::TransferDataToWindow() { return true; }
 
 bool GeneralSetup::TransferDataFromWindow()
 {
@@ -76,6 +76,7 @@ bool GeneralSetup::TransferDataFromWindow()
     mConfig.Set_ScrollDirectionNatural(*mScroll_Natural);
     mConfig.Set_CommandUndoSetSheet(*mSetSheet_Undo);
     mConfig.Set_CommandUndoSelection(*mSelection_Undo);
+    mConfig.Set_GreedyGrab(*mGreedyGrab);
     return true;
 }
 
@@ -88,6 +89,7 @@ bool GeneralSetup::ClearValuesToDefault()
     mConfig.Clear_ScrollDirectionNatural();
     mConfig.Clear_CommandUndoSetSheet();
     mConfig.Clear_CommandUndoSelection();
+    mConfig.Clear_GreedyGrab();
     // the extra ones to reset:
     mConfig.Clear_CalChartFrameAUILayout_3_6_1();
     mConfig.Clear_FieldFrameZoom_3_6_0();

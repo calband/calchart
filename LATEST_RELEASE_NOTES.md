@@ -8,4 +8,5 @@ Bugs addressed in this release:
 
 Other changes:
 
+* [#877](../../issues/877) Have a option for Greedy vs non-greedy for calchart users
 
