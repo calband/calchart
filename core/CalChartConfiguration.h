@@ -215,6 +215,7 @@ private:                                                                        
 
     DECLARE_CONFIGURATION_FUNCTIONS(CommandUndoSetSheet, bool);
     DECLARE_CONFIGURATION_FUNCTIONS(CommandUndoSelection, bool);
+    DECLARE_CONFIGURATION_FUNCTIONS(GreedyGrab, bool);
 
     DECLARE_CONFIGURATION_FUNCTIONS(BeepOnCollisions, bool);
 
