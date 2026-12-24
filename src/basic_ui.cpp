@@ -30,15 +30,29 @@
 #include <wx/icon.h>
 #include <wx/stdpaths.h>
 
-#include "calchart.xbm"
-#include "calchart.xpm"
-#include "platconf.h"
-
-// Set icon to band's insignia
-void SetBandIcon(wxFrame* frame)
+namespace {
+auto BandIconImage() -> wxImage
 {
-    wxIcon icon = wxICON(calchart);
-    frame->SetIcon(icon);
+    wxImage image;
+    image.LoadFile(ResolveResourcePath("calchart.png"));
+    return image;
+}
+}
+
+auto BandIcon() -> wxIcon
+{
+    wxIcon icon;
+    icon.CopyFromBitmap(wxBitmap{ BandIconImage() });
+    return icon;
+}
+
+auto BandBitmap(wxSize const& size) -> wxBitmap
+{
+    auto image = BandIconImage();
+    if (size != wxDefaultSize) {
+        image = image.Scale(size.GetX(), size.GetY(), wxIMAGE_QUALITY_HIGH);
+    }
+    return wxBitmap{ image };
 }
 
 auto ResolveResourcePath(wxString const& filename) -> wxString

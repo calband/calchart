@@ -188,7 +188,7 @@ CalChartFrame::CalChartFrame(wxDocument* doc, wxView* view, CalChart::Configurat
     , mAdjustPaneIndex(kAUINames.size())
 {
     // Give it an icon
-    SetBandIcon(this);
+    SetIcon(BandIcon());
 
     // Give it a status line
     CreateStatusBar(3);
@@ -307,6 +307,8 @@ CalChartFrame::CalChartFrame(wxDocument* doc, wxView* view, CalChart::Configurat
             "&Debug",
             wxUI::Item{
                 "Show Draw Performance...", "Display draw performance metrics", [this] { OnShowDrawPerformance(); } },
+            wxUI::Item{ "Export Debug Dump...", "Export debug information for troubleshooting",
+                [this] { OnExportDebugDump(); } },
             wxUI::Item{ "Export Debug Dump...", "Export debug information for troubleshooting",
                 [this] { OnExportDebugDump(); } },
         },

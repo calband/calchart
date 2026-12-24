@@ -38,12 +38,26 @@ def has_main_window(process_id):
 
 
 def main():
-    executable, helper = map(Path, sys.argv[1:])
+    executable, helper, cmake, build_dir = map(Path, sys.argv[1:5])
+    config = sys.argv[5]
     with tempfile.TemporaryDirectory(prefix="calchart-relocation-") as directory:
         root = Path(directory)
+        installed = root / "installed"
+        subprocess.run(
+            [cmake, "--install", build_dir, "--config", config, "--prefix", installed],
+            check=True,
+            timeout=60,
+        )
+        installed_executable = installed / executable.name
+        if not installed_executable.is_file():
+            raise RuntimeError("The installed CalChart executable is missing")
+        for resource in ("docs", "resources", "calchart.png", "show_schema_v1.json"):
+            if (installed / resource).exists():
+                raise RuntimeError(f"The installer still includes {resource}")
+
         relocated = root / "moved" / "CalChart.exe"
         relocated.parent.mkdir()
-        shutil.copy2(executable, relocated)
+        shutil.copy2(installed_executable, relocated)
         subprocess.run([helper, relocated], cwd=root, check=True, timeout=60)
         process = subprocess.Popen([relocated], cwd=root)
         window = None

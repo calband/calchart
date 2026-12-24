@@ -81,35 +81,4 @@ if(NOT MSVC)
   add_test(NAME JSONRoundtripTest COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/resources/tests/json_roundtrip_tester.py -d ${CMAKE_CURRENT_SOURCE_DIR}/resources/show_archive/known_good -c $<TARGET_FILE:calchart_cmd> -s ${CMAKE_CURRENT_SOURCE_DIR}/resources/common/show_schema_v1.json)
 endif()
 
-# CPack section
-set(CPACK_PACKAGE_NAME CalChart)
-set(CPACK_PACKAGE_VENDOR "The University of California Marching Band Computer Comm")
-set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "CalChart, the tool to chart shows for the Cal Band.")
-set(CPACK_ARCHIVE_COMPONENT_INSTALL ON)
-set(CPACK_RESOURCE_FILE_LICENSE "${PROJECT_SOURCE_DIR}/LICENSE")
-## Ensure all packaging components are available to CPack on all platforms
-## so that docs and resources are included in created packages (e.g. macOS DragNDrop DMG).
-if(MSVC)
-  set(CPACK_COMPONENTS_ALL applications Docs Resources)
-else()
-  set(CPACK_COMPONENTS_ALL applications)
-endif()
-
-# information about the DragNDrop installer was from:
-# https://blog.kitware.com/creating-mac-os-x-packages-with-cmake/
-include(InstallRequiredSystemLibraries)
-set(CPACK_DMG_DS_STORE_SETUP_SCRIPT "${PROJECT_SOURCE_DIR}/resources/macos/CalChart_CMakeDMGSetup.scpt")
-set(CPACK_DMG_BACKGROUND_IMAGE "${PROJECT_SOURCE_DIR}/resources/macos/CalChart_DMGBackground.png")
-
-# information about windows NSIS installer
-set(CPACK_NSIS_MUI_ICON "${PROJECT_SOURCE_DIR}/resources/common/calchart.ico")
-set(CPACK_NSIS_MUI_UNIICON "${PROJECT_SOURCE_DIR}/resources/common/calchart.ico")
-
-set(CPACK_PACKAGE_VERSION_MAJOR "${CalChart_VERSION_MAJOR}")
-set(CPACK_PACKAGE_VERSION_MINOR "${CalChart_VERSION_MINOR}")
-set(CPACK_PACKAGE_VERSION_PATCH "${CalChart_VERSION_PATCH}")
-set(CPACK_PACKAGE_VERSION "${CalChart_VERSION}")
-
-set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}")
-
-include(CPack)
+include(${PROJECT_SOURCE_DIR}/cmake/packaging.cmake)

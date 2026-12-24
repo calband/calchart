@@ -46,7 +46,8 @@ static constexpr auto kDefaultInstrument = "default";
 static constexpr auto kCustom = "custom...";
 
 // Set icon to band's insignia
-void SetBandIcon(wxFrame* frame);
+auto BandIcon() -> wxIcon;
+auto BandBitmap(wxSize const& size) -> wxBitmap;
 
 auto ResolveResourcePath(wxString const& filename) -> wxString;
 

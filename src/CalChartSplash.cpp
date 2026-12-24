@@ -49,8 +49,6 @@
 #include <wxUI/Hyperlink.hpp>
 #include <wxUI/wxUI.hpp>
 
-#include "calchart.xbm"
-#include "calchart.xpm"
 #include "platconf.h"
 
 IMPLEMENT_CLASS(CalChartSplash, wxDocParentFrame)
@@ -75,7 +73,6 @@ private:
 
 auto BitmapWithBandIcon(wxSize const& size)
 {
-
     wxImage image;
     const static auto kImageDir = ResolveResourcePath("calchart.png");
     if (image.LoadFile(kImageDir)) {
@@ -84,7 +81,7 @@ auto BitmapWithBandIcon(wxSize const& size)
         }
         return wxBitmap{ image };
     }
-    return GetUnscaledBitmap(BITMAP_NAME(calchart));
+    return wxBitmap{};
 }
 
 CalChartSplash::CalChartSplash(
@@ -93,7 +90,7 @@ CalChartSplash::CalChartSplash(
     , mConfig(config)
 {
     // Give it an icon
-    SetBandIcon(this);
+    SetIcon(BandIcon());
 
     wxUI::MenuProxy fileMenu;
     wxUI::MenuBar{
