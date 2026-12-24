@@ -220,11 +220,13 @@ install(
 
 set(AllResources ${CalChartDocs} ${CalChartResources}) 
 
-set_target_properties(
-  CalChart PROPERTIES
-  RESOURCE
-  "${AllResources}"
-)
+if(NOT WIN32)
+  set_target_properties(
+    CalChart PROPERTIES
+    RESOURCE
+    "${AllResources}"
+  )
+endif()
 
 SetupCompilerForTarget(CalChart)
 
@@ -410,8 +412,9 @@ if(WEBVIEW2_LOADER_LIB)
 endif()
 add_test(NAME WindowsRelocatedResources
   COMMAND "${PYTHON_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/test_windows_relocation.py"
-    "$<TARGET_FILE:CalChart>" "$<TARGET_FILE:WindowsResourcesTest>")
-set_tests_properties(WindowsRelocatedResources PROPERTIES TIMEOUT 180)
+    "$<TARGET_FILE:CalChart>" "$<TARGET_FILE:WindowsResourcesTest>"
+    "${CMAKE_COMMAND}" "${CMAKE_BINARY_DIR}" "$<CONFIG>")
+set_tests_properties(WindowsRelocatedResources PROPERTIES TIMEOUT 240)
 
 add_custom_command(
   TARGET CalChart POST_BUILD
@@ -510,33 +513,31 @@ add_custom_command(
 )
 endif()
 
-# we add some targets for docs and images so we can pack them for windows
-# see http://yanivresearch.info/software/CPackWindowsTutorial/CPackForWindows.html
-## Install top-level doc files and the docs/source directory (if present)
-if(CalChartDocFiles)
+if(NOT WIN32)
+  if(CalChartDocFiles)
+    install(
+      FILES
+        ${CalChartDocFiles}
+      DESTINATION docs
+      COMPONENT Docs
+    )
+  endif()
+
+  foreach(_docdir ${CalChartDocDirs})
+    get_filename_component(_basename ${_docdir} NAME)
+    install(
+      DIRECTORY "${_docdir}/"
+      DESTINATION docs/${_basename}
+      COMPONENT Docs
+    )
+  endforeach()
+
   install(
-    FILES
-      ${CalChartDocFiles}
-    DESTINATION docs
-    COMPONENT Docs
+    FILES ${CalChartResources}
+    DESTINATION resources
+    COMPONENT Resources
   )
 endif()
-
-# Install any subdirectories found under docs/ (e.g. docs/source)
-foreach(_docdir ${CalChartDocDirs})
-  get_filename_component(_basename ${_docdir} NAME)
-  install(
-    DIRECTORY "${_docdir}/"
-    DESTINATION docs/${_basename}
-    COMPONENT Docs
-  )
-endforeach()
-
-install(
-  FILES ${CalChartResources}
-  DESTINATION resources
-  COMPONENT Resources
-)
 
 if(NOT MSVC)
   add_subdirectory(tests)

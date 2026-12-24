@@ -39,9 +39,10 @@ add_custom_target(build_help_html ALL
   DEPENDS ${HELP_STAMP_FILE}
 )
 
-# Install the generated HTML files
-install(
-  DIRECTORY ${HELP_HTML_DIR}/
-  DESTINATION docs/html
-  COMPONENT Docs
-)
+if(NOT WIN32)
+  install(
+    DIRECTORY ${HELP_HTML_DIR}/
+    DESTINATION docs/html
+    COMPONENT Docs
+  )
+endif()
