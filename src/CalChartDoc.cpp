@@ -628,11 +628,7 @@ auto CalChartDoc::GenerateCurrentSheetPointsDrawCommands() const -> std::vector<
     if (sheetNum >= GetNumSheets()) {
         return drawCmds;
     }
-    if (auto ref = GetCurrentReferencePoint(); ref.has_value()) {
-        CalChart::append(drawCmds, mShow->GenerateSheetElementsForReferencePoint(config, *ref));
-    } else {
-        CalChart::append(drawCmds, mShow->GenerateSheetElements(config));
-    }
+    CalChart::append(drawCmds, mShow->GenerateSheetElements(config));
     CalChart::append(drawCmds, GeneratePathsDrawCommands());
     return drawCmds + origin;
 }
@@ -902,7 +898,7 @@ auto CalChartDoc::Create_ApplyRelabelMapping(int sheet, std::vector<MarcherIndex
 std::unique_ptr<wxCommand> CalChartDoc::Create_AppendShow(std::unique_ptr<CalChartDoc> other_show)
 {
     auto currend = mShow->GetNumSheets();
-    auto source_marchers = mShow->GetAllMarcherPositions(currend - 1);
+    auto source_marchers = mShow->GetAllMarcherNoRefPositions(currend - 1);
     auto target_marchers = other_show->GetAllMarcherPositions(0);
     auto result = GetRelabelMapping(source_marchers, target_marchers);
     if (!result.has_value()) {
@@ -934,11 +930,7 @@ auto CalChartDoc::Create_MovePointsCommand(CalChart::MarcherToPosition const& ne
     -> std::unique_ptr<wxCommand>
 {
     auto cmds = Create_SetSheetAndSelectionPair();
-    if (auto ref = mShow->GetCurrentReferencePoint(); ref.has_value()) {
-        cmds.emplace_back(Inject_CalChartDocArg(mShow->Create_MoveRefPointsCommand(new_positions, *ref)));
-    } else {
-        cmds.emplace_back(Inject_CalChartDocArg(mShow->Create_MovePointsCommand(new_positions)));
-    }
+    cmds.emplace_back(Inject_CalChartDocArg(mShow->Create_MovePointsCommand(new_positions)));
     return std::make_unique<CalChartDocCommand>(*this, "Move Points", cmds);
 }
 
@@ -946,11 +938,7 @@ std::unique_ptr<wxCommand> CalChartDoc::Create_MovePointsCommand(
     unsigned whichSheet, CalChart::MarcherToPosition const& new_positions)
 {
     auto cmds = Create_SetSheetAndSelectionPair();
-    if (auto ref = mShow->GetCurrentReferencePoint(); ref.has_value()) {
-        cmds.emplace_back(Inject_CalChartDocArg(mShow->Create_MoveRefPointsCommand(whichSheet, new_positions, *ref)));
-    } else {
-        cmds.emplace_back(Inject_CalChartDocArg(mShow->Create_MovePointsCommand(whichSheet, new_positions)));
-    }
+    cmds.emplace_back(Inject_CalChartDocArg(mShow->Create_MovePointsCommand(whichSheet, new_positions)));
     return std::make_unique<CalChartDocCommand>(*this, "Move Points", cmds);
 }
 
@@ -972,19 +960,15 @@ std::unique_ptr<wxCommand> CalChartDoc::Create_DeletePointsCommand()
 std::unique_ptr<wxCommand> CalChartDoc::Create_RotatePointPositionsCommand(int rotateAmount)
 {
     auto cmds = Create_SetSheetAndSelectionPair();
-    if (auto ref = mShow->GetCurrentReferencePoint(); ref.has_value()) {
-        cmds.emplace_back(Inject_CalChartDocArg(mShow->Create_RotateRefPointPositionsCommand(rotateAmount, *ref)));
-    } else {
-        cmds.emplace_back(Inject_CalChartDocArg(mShow->Create_RotatePointPositionsCommand(rotateAmount)));
-    }
+    cmds.emplace_back(Inject_CalChartDocArg(mShow->Create_RotatePointPositionsCommand(rotateAmount)));
     return std::make_unique<CalChartDocCommand>(*this, "Rotate Points", cmds);
 }
 
-std::unique_ptr<wxCommand> CalChartDoc::Create_ResetReferencePointToRef0()
+std::unique_ptr<wxCommand> CalChartDoc::Create_ResetReferencePoint()
 {
     auto cmds = Create_SetSheetAndSelectionPair();
     if (auto ref = mShow->GetCurrentReferencePoint(); ref.has_value()) {
-        cmds.emplace_back(Inject_CalChartDocArg(mShow->Create_ResetReferencePointToRef0(*ref)));
+        cmds.emplace_back(Inject_CalChartDocArg(mShow->Create_ResetReferencePoint(*ref)));
     }
     return std::make_unique<CalChartDocCommand>(*this, "Reset Reference Point", cmds);
 }
@@ -1066,7 +1050,7 @@ std::unique_ptr<wxCommand> CalChartDoc::Create_SetTransitionCommand(const std::v
     auto cmds = Create_SetSheetAndSelectionPair();
 
     cmds.emplace_back(
-        Inject_CalChartDocArg(mShow->Create_MovePointsCommand(GetCurrentSheetNum() + 1, positionAssignments)));
+        Inject_CalChartDocArg(mShow->Create_MovePointsCommandNoRef(GetCurrentSheetNum() + 1, positionAssignments)));
 
     for (auto contIter = continuities.begin(); contIter != continuities.end(); contIter++) {
         cmds.emplace_back(Inject_CalChartDocArg(

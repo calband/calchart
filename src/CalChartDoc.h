@@ -269,9 +269,6 @@ public:
     // Marcher position
     [[nodiscard]] auto GetMarcherPositionOnCurrentSheet(CalChart::MarcherIndex i) const
     {
-        if (auto ref = mShow->GetCurrentReferencePoint(); ref.has_value()) {
-            return mShow->GetMarcherRefPositionOnCurrentSheet(i, *ref);
-        }
         return mShow->GetMarcherPositionOnCurrentSheet(i);
     }
     [[nodiscard]] auto GetAllMarcherPositions(size_t sheet) const { return mShow->GetAllMarcherPositions(sheet); }
@@ -347,9 +344,6 @@ public:
     }
     [[nodiscard]] auto MakeSelectWithinPolygon(CalChart::RawPolygon_t const& polygon) const
     {
-        if (auto ref = mShow->GetCurrentReferencePoint(); ref.has_value()) {
-            return mShow->MakeRefSelectWithinPolygon(polygon, *ref);
-        }
         return mShow->MakeSelectWithinPolygon(polygon);
     }
     [[nodiscard]] auto MakeSelectBySymbol(CalChart::SYMBOL_TYPE symbol) const
@@ -426,9 +420,6 @@ public:
 
     [[nodiscard]] auto WillMovePoints(CalChart::MarcherToPosition const& new_positions) const
     {
-        if (auto ref = mShow->GetCurrentReferencePoint(); ref.has_value()) {
-            return mShow->WillMoveRefPoints(new_positions, *ref);
-        }
         return mShow->WillMovePoints(new_positions);
     }
     [[nodiscard]] auto PrintToPS(bool overview, int min_yards, std::set<size_t> const& isPicked,
@@ -470,7 +461,7 @@ public:
         -> std::unique_ptr<wxCommand>;
     [[nodiscard]] auto Create_DeletePointsCommand() -> std::unique_ptr<wxCommand>;
     [[nodiscard]] auto Create_RotatePointPositionsCommand(int rotateAmount) -> std::unique_ptr<wxCommand>;
-    [[nodiscard]] auto Create_ResetReferencePointToRef0() -> std::unique_ptr<wxCommand>;
+    [[nodiscard]] auto Create_ResetReferencePoint() -> std::unique_ptr<wxCommand>;
     [[nodiscard]] auto Create_SetSymbolCommand(CalChart::SYMBOL_TYPE sym) -> std::unique_ptr<wxCommand>;
     [[nodiscard]] auto Create_SetContinuityCommand(CalChart::SYMBOL_TYPE i, CalChart::Continuity const& new_cont)
         -> std::unique_ptr<wxCommand>;

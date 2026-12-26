@@ -113,19 +113,22 @@ public:
         -> Show_command_pair;
     [[nodiscard]] auto Create_SetPrintableContinuity(
         std::map<int, std::pair<std::string, std::string>> const& data) const -> Show_command_pair;
+    // will use current reference point if set
     [[nodiscard]] auto Create_MovePointsCommand(MarcherToPosition const& new_positions) const -> Show_command_pair;
     [[nodiscard]] auto Create_MovePointsCommand(int whichSheet, MarcherToPosition const& new_positions) const
         -> Show_command_pair;
-    [[nodiscard]] auto Create_MoveRefPointsCommand(MarcherToPosition const& new_positions, unsigned ref) const
+    [[nodiscard]] auto Create_MovePointsCommandNoRef(MarcherToPosition const& new_positions) const -> Show_command_pair;
+    [[nodiscard]] auto Create_MovePointsCommandNoRef(int whichSheet, MarcherToPosition const& new_positions) const
         -> Show_command_pair;
-    [[nodiscard]] auto Create_MoveRefPointsCommand(
+    [[nodiscard]] auto Create_MovePointsCommandRef(MarcherToPosition const& new_positions, unsigned ref) const
+        -> Show_command_pair;
+    [[nodiscard]] auto Create_MovePointsCommandRef(
         int whichSheet, MarcherToPosition const& new_positions, unsigned ref) const -> Show_command_pair;
     [[nodiscard]] auto Create_AssignPointsToCurve(size_t whichCurve, std::vector<MarcherIndex> whichMarchers)
         -> Show_command_pair;
     [[nodiscard]] auto Create_DeletePointsCommand() const -> Show_command_pair;
     [[nodiscard]] auto Create_RotatePointPositionsCommand(int rotateAmount) const -> Show_command_pair;
-    [[nodiscard]] auto Create_RotateRefPointPositionsCommand(int rotateAmount, unsigned ref) const -> Show_command_pair;
-    [[nodiscard]] auto Create_ResetReferencePointToRef0(unsigned ref) const -> Show_command_pair;
+    [[nodiscard]] auto Create_ResetReferencePoint(unsigned ref) const -> Show_command_pair;
     [[nodiscard]] auto Create_SetSymbolCommand(SYMBOL_TYPE sym) const -> Show_command_pair;
     [[nodiscard]] auto Create_SetSymbolCommand(SelectionList const& whichDots, SYMBOL_TYPE sym) const
         -> Show_command_pair;
@@ -263,12 +266,9 @@ public:
     [[nodiscard]] auto GetMarcherPositionOnCurrentSheet(MarcherIndex i) const -> Coord;
     [[nodiscard]] auto GetAllMarcherPositions(size_t sheet) const -> std::vector<Coord>;
     [[nodiscard]] auto GetAllMarcherPositionsOnCurrentSheet() const -> std::vector<Coord>;
-    [[nodiscard]] auto GetMarcherRefPosition(size_t sheet, MarcherIndex i, unsigned ref) const -> Coord;
-    [[nodiscard]] auto GetMarcherRefPositionOnCurrentSheet(MarcherIndex i, unsigned ref) const -> Coord;
-    [[nodiscard]] auto GetAllMarcherRefPositions(size_t sheet, unsigned ref) const -> std::vector<Coord>;
-    [[nodiscard]] auto GetAllMarcherRefPositionsOnCurrentSheet(unsigned ref) const -> std::vector<Coord>;
+    [[nodiscard]] auto GetAllMarcherNoRefPositions(size_t sheet) const -> std::vector<Coord>;
 
-    // Find marcher
+    // Find marcher, using current reference point if set
     [[nodiscard]] auto FindMarcher(size_t sheet, Coord where, Coord::units searchBounds) const
         -> std::optional<MarcherIndex>;
     [[nodiscard]] auto FindMarcherOnCurrentSheet(Coord where, Coord::units searchBounds) const
@@ -312,9 +312,8 @@ public:
     [[nodiscard]] auto MakeAddToSelection(SelectionList const& sl) const -> SelectionList;
     [[nodiscard]] auto MakeRemoveFromSelection(SelectionList const& sl) const -> SelectionList;
     [[nodiscard]] auto MakeToggleSelection(SelectionList const& sl) const -> SelectionList;
+    // Uses the current reference point if available.
     [[nodiscard]] auto MakeSelectWithinPolygon(CalChart::RawPolygon_t const& polygon) const -> SelectionList;
-    [[nodiscard]] auto MakeRefSelectWithinPolygon(CalChart::RawPolygon_t const& polygon, unsigned ref) const
-        -> SelectionList;
     [[nodiscard]] auto MakeSelectBySymbol(SYMBOL_TYPE i) const -> SelectionList;
     [[nodiscard]] auto MakeSelectByInstrument(std::string const& instrumentName) const -> SelectionList;
     [[nodiscard]] auto MakeSelectByLabel(std::string const& labelName) const -> SelectionList;
@@ -332,8 +331,8 @@ public:
     // Point selection
     [[nodiscard]] auto IsSelected(MarcherIndex i) const { return mSelectionList.contains(i); }
     [[nodiscard]] auto GetSelectionList() const { return mSelectionList; }
+    // Uses the current reference point if available.
     [[nodiscard]] auto WillMovePoints(MarcherToPosition const& new_positions) const -> bool;
-    [[nodiscard]] auto WillMoveRefPoints(MarcherToPosition const& new_positions, int ref) const -> bool;
 
     // Transition Solver
     [[nodiscard]] auto validateCurrentSheetForTransitionSolver() const -> std::vector<std::string>;
@@ -357,8 +356,6 @@ public:
 
     // Draw commands
     [[nodiscard]] auto GenerateSheetElements(CalChart::Configuration const& config) const
-        -> std::vector<CalChart::Draw::DrawCommand>;
-    [[nodiscard]] auto GenerateSheetElementsForReferencePoint(CalChart::Configuration const& config, unsigned ref) const
         -> std::vector<CalChart::Draw::DrawCommand>;
 
     [[nodiscard]] auto GeneratePhantomPointsDrawCommands(CalChart::Configuration const& config,
@@ -400,6 +397,16 @@ private:
 
     // implementation and helper functions
     [[nodiscard]] auto SerializeShowData() const -> std::vector<std::byte>;
+
+    // reference point version helpers
+    [[nodiscard]] auto Create_RotatePointPositionsCommandNoRef(int rotateAmount) const -> Show_command_pair;
+    [[nodiscard]] auto Create_RotatePointPositionsCommandRef(int rotateAmount, unsigned ref) const -> Show_command_pair;
+    [[nodiscard]] auto WillMovePointsNoRef(MarcherToPosition const& new_positions) const -> bool;
+    [[nodiscard]] auto WillMovePointsRef(MarcherToPosition const& new_positions, int ref) const -> bool;
+    [[nodiscard]] auto MakeSelectWithinPolygonNoRef(CalChart::RawPolygon_t const& polygon) const -> SelectionList;
+    [[nodiscard]] auto MakeSelectWithinPolygonRef(CalChart::RawPolygon_t const& polygon, unsigned ref) const
+        -> SelectionList;
+    [[nodiscard]] auto GetAllMarcherRefPositions(size_t sheet, unsigned ref) const -> std::vector<Coord>;
 
     // members
     std::string mDescr;
