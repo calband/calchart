@@ -224,6 +224,23 @@ ConfigurationDebug::ConfigurationDebug(wxWindow* parent, wxConfigBase* config)
             } }
             .withProxy(mTreeCtrl),
         wxUI::HSizer{
+            wxUI::Button{ "&Reset All" }.bind([this]() {
+                wxMessageDialog dlg(this, "This will permanently erase all of your settings.", "Reset Settings",
+                    wxYES_NO | wxNO_DEFAULT | wxICON_WARNING);
+                dlg.SetYesNoLabels("&Reset", "&Cancel");
+
+                if (dlg.ShowModal() != wxID_YES) {
+                    return;
+                }
+                if (mConfig->DeleteAll()) {
+                    wxLogMessage("Settings reset.");
+                } else {
+                    wxLogError("Could not reset settings.");
+                }
+                mTreeCtrl->DeleteAllItems();
+                ConstructConfig(mConfig, *mTreeCtrl.window());
+                Refresh();
+            }),
             wxUI::Button{ wxID_OK },
         }
     }.fitTo(this);
