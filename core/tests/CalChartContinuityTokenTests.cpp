@@ -42,8 +42,8 @@ auto CreateSheetsForTest(Coord begin, Coord end, int beats)
 auto CreateSheetsForTest(Coord begin, Coord ref1, Coord ref2, Coord end, int beats)
 {
     auto sheets = CreateSheetsForTest(begin, end, beats);
-    sheets.at(0).SetRefPosition({ Int2CoordUnits(ref1.x), Int2CoordUnits(ref1.y) }, 0, 1);
-    sheets.at(0).SetRefPosition({ Int2CoordUnits(ref2.x), Int2CoordUnits(ref2.y) }, 0, 2);
+    sheets.at(0).SetRefPosition({ Int2CoordUnits(ref1.x), Int2CoordUnits(ref1.y) }, 0, 0);
+    sheets.at(0).SetRefPosition({ Int2CoordUnits(ref2.x), Int2CoordUnits(ref2.y) }, 0, 1);
     return sheets;
 }
 
