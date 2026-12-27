@@ -1054,6 +1054,8 @@ auto Sheet::GetPrintNumber() const -> std::string { return mPrintableContinuity.
 std::string Sheet::GetRawPrintContinuity() const { return mPrintableContinuity.GetOriginalLine(); }
 
 // Get position of point
+auto Sheet::GetAllMarcherNoRefPositions() const -> std::vector<Coord> { return GetAllMarcherPositions(); }
+
 auto Sheet::GetMarcherPosition(MarcherIndex i) const -> Coord { return mPoints[i].GetPos(); }
 
 auto Sheet::GetAllMarcherPositions() const -> std::vector<Coord>

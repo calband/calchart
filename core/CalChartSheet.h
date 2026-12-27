@@ -124,9 +124,9 @@ public:
     [[nodiscard]] auto RemapPoints(std::vector<MarcherIndex> const& table) const -> std::vector<Point>;
 
     [[nodiscard]] auto GetMarcherPosition(MarcherIndex i) const -> Coord;
-    [[nodiscard]] auto GetAllMarcherPositions() const -> std::vector<Coord>;
-
     [[nodiscard]] auto GetMarcherRefPosition(MarcherIndex i, unsigned ref) const -> Coord;
+    [[nodiscard]] auto GetAllMarcherPositions() const -> std::vector<Coord>;
+    [[nodiscard]] auto GetAllMarcherNoRefPositions() const -> std::vector<Coord>;
     [[nodiscard]] auto GetAllMarcherRefPositions(unsigned ref) const -> std::vector<Coord>;
 
     void SetMarchers(std::vector<Point> const& points);

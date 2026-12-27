@@ -52,13 +52,13 @@ auto AnimateShow(const Show& show) -> Sheets
     // and, viola, we have the compiled show.
 
     return Animate::Sheets{
-        CalChart::Ranges::ToVector<Animate::Sheet>(
-            CalChart::Ranges::adjacent_view<2>([](auto&& show) {
-                // CalChart::Ranges don't work well on lvalues, so having a closure that returns what we need here.
-                auto animationSheetsWithSentinel = CalChart::Ranges::ToVector<std::optional<CalChart::Sheet>>(show.SheetsInAnimation());
-                animationSheetsWithSentinel.push_back(std::nullopt);
-                return animationSheetsWithSentinel;
-            }(show))
+        CalChart::Ranges::ToVector<Animate::Sheet>(CalChart::Ranges::adjacent_view<2>([](auto&& show) {
+            // CalChart::Ranges don't work well on lvalues, so having a closure that returns what we need here.
+            auto animationSheetsWithSentinel
+                = CalChart::Ranges::ToVector<std::optional<CalChart::Sheet>>(show.SheetsInAnimation());
+            animationSheetsWithSentinel.push_back(std::nullopt);
+            return animationSheetsWithSentinel;
+        }(show))
             | std::views::transform([&](auto&& curr_next) {
                   auto [curr_sheet, nextAnimationSheet] = curr_next;
                   // Create local copies to avoid capturing structured bindings directly (C++ limitation)
@@ -68,29 +68,24 @@ auto AnimateShow(const Show& show) -> Sheets
                   auto numBeats = curr_sheet->GetBeats();
                   auto isLastSheet = !nextAnimationSheet.has_value();
                   auto theCommands = CalChart::Ranges::ToVector<Animate::CompileResult>(
-                      std::ranges::iota_view(0UL, show.GetNumPoints()) | std::views::transform([&variablesStates, numBeats, isLastSheet, curr_sheet_copy, nextAnimationSheet_copy](auto whichMarcher) {
-                          auto current_symbol = curr_sheet_copy->GetSymbol(whichMarcher);
-                          auto endPosition = [whichMarcher](auto&& nextAnimationSheet) -> std::optional<Coord> {
-                              if (nextAnimationSheet) {
-                                  return nextAnimationSheet->GetMarcherPosition(whichMarcher);
-                              }
-                              return std::nullopt;
-                          }(nextAnimationSheet_copy);
-                          auto cont = curr_sheet_copy->GetContinuityBySymbol(current_symbol);
-                          return CalChart::Animate::CreateCompileResult(
-                              AnimationData{
-                                  static_cast<unsigned>(whichMarcher),
-                                  curr_sheet_copy->GetMarcher(whichMarcher),
-                                  endPosition,
-                                  numBeats,
-                                  isLastSheet },
-                              curr_sheet_copy->ContinuityInUse(current_symbol) ? &cont : nullptr,
-                              variablesStates);
-                      }));
+                      std::ranges::iota_view(0UL, show.GetNumPoints())
+                      | std::views::transform([&variablesStates, numBeats, isLastSheet, curr_sheet_copy,
+                                                  nextAnimationSheet_copy](auto whichMarcher) {
+                            auto current_symbol = curr_sheet_copy->GetSymbol(whichMarcher);
+                            auto endPosition = [whichMarcher](auto&& nextAnimationSheet) -> std::optional<Coord> {
+                                if (nextAnimationSheet) {
+                                    return nextAnimationSheet->GetMarcherPosition(whichMarcher);
+                                }
+                                return std::nullopt;
+                            }(nextAnimationSheet_copy);
+                            auto cont = curr_sheet_copy->GetContinuityBySymbol(current_symbol);
+                            return CalChart::Animate::CreateCompileResult(
+                                AnimationData{ static_cast<unsigned>(whichMarcher),
+                                    curr_sheet_copy->GetMarcher(whichMarcher), endPosition, numBeats, isLastSheet },
+                                curr_sheet_copy->ContinuityInUse(current_symbol) ? &cont : nullptr, variablesStates);
+                        }));
 
-                  return Animate::Sheet{
-                      curr_sheet_copy->GetName(), numBeats, theCommands
-                  };
+                  return Animate::Sheet{ curr_sheet_copy->GetName(), numBeats, theCommands };
               })),
         runningIndex
     };
@@ -105,15 +100,15 @@ auto GeneratePointDrawCommand(Range&& infos) -> std::vector<CalChart::Draw::Draw
 {
     return CalChart::Ranges::ToVector<CalChart::Draw::DrawCommand>(infos | std::views::transform([](auto&& info) {
         auto size = CalChart::Coord{ CalChart::Int2CoordUnits(1), CalChart::Int2CoordUnits(1) };
-        return CalChart::Draw::Rectangle{
-            info.mMarcherInfo.mPosition - size / 2, { CalChart::Int2CoordUnits(1), CalChart::Int2CoordUnits(1) }
-        };
+        return CalChart::Draw::Rectangle{ info.mMarcherInfo.mPosition - size / 2,
+            { CalChart::Int2CoordUnits(1), CalChart::Int2CoordUnits(1) } };
     }));
 }
 
 template <std::ranges::input_range Range, typename Function>
     requires(std::is_convertible_v<std::ranges::range_value_t<Range>, CalChart::Animate::Info>)
-auto GeneratePointDrawCommand(Range&& range, Function predicate, CalChart::BrushAndPen brushAndPen) -> CalChart::Draw::DrawCommand
+auto GeneratePointDrawCommand(Range&& range, Function predicate, CalChart::BrushAndPen brushAndPen)
+    -> CalChart::Draw::DrawCommand
 {
     auto filteredRange = range | std::views::filter(predicate);
     if (!filteredRange.empty()) {
@@ -126,10 +121,11 @@ template <std::ranges::input_range Range>
     requires(std::is_convertible_v<std::ranges::range_value_t<Range>, CalChart::Animate::Info>)
 auto AddDistanceFromPointInfo(Range&& range, CalChart::Coord origin) -> std::multimap<double, CalChart::Animate::Info>
 {
-    return std::accumulate(range.begin(), range.end(), std::multimap<double, CalChart::Animate::Info>{}, [origin](auto&& acc, auto&& item) {
-        acc.insert({ origin.Distance(item.mMarcherInfo.mPosition), item });
-        return acc;
-    });
+    return std::accumulate(range.begin(), range.end(), std::multimap<double, CalChart::Animate::Info>{},
+        [origin](auto&& acc, auto&& item) {
+            acc.insert({ origin.Distance(item.mMarcherInfo.mPosition), item });
+            return acc;
+        });
 }
 
 // Because we need to draw sprites and other animations without overlap, sort them so the "closer" ones are first
@@ -137,9 +133,7 @@ template <std::ranges::input_range Range>
     requires(std::is_convertible_v<std::ranges::range_value_t<Range>, CalChart::Animate::Info>)
 auto SortForSprites(Range input)
 {
-    std::ranges::sort(input, [](auto&& a, auto&& b) {
-        return a.mMarcherInfo.mPosition < b.mMarcherInfo.mPosition;
-    });
+    std::ranges::sort(input, [](auto&& a, auto&& b) { return a.mMarcherInfo.mPosition < b.mMarcherInfo.mPosition; });
     return input;
 }
 
@@ -153,129 +147,129 @@ Animation::Animation(const Show& show)
 
 auto Animation::GetBoundingBox(Beats whichBeat) const -> std::pair<CalChart::Coord, CalChart::Coord>
 {
-    auto allPositions = GetAllAnimateInfo(whichBeat) | std::views::transform([](auto&& info) { return info.mMarcherInfo.mPosition; });
+    auto allPositions
+        = GetAllAnimateInfo(whichBeat) | std::views::transform([](auto&& info) { return info.mMarcherInfo.mPosition; });
     return {
-        std::accumulate(allPositions.begin(), allPositions.end(), CalChart::Coord{}, [](auto&& acc, auto&& pos) {
-            return CalChart::Coord(std::min(acc.x, pos.x), std::min(acc.y, pos.y));
-        }),
-        std::accumulate(allPositions.begin(), allPositions.end(), CalChart::Coord{}, [](auto&& acc, auto&& pos) {
-            return CalChart::Coord(std::max(acc.x, pos.x), std::max(acc.y, pos.y));
-        })
+        std::accumulate(allPositions.begin(), allPositions.end(), CalChart::Coord{},
+            [](auto&& acc, auto&& pos) { return CalChart::Coord(std::min(acc.x, pos.x), std::min(acc.y, pos.y)); }),
+        std::accumulate(allPositions.begin(), allPositions.end(), CalChart::Coord{},
+            [](auto&& acc, auto&& pos) { return CalChart::Coord(std::max(acc.x, pos.x), std::max(acc.y, pos.y)); })
     };
 }
 
-auto Animation::GetAllAnimateInfo(Beats whichBeat, SelectionList const& selectionList) const -> std::vector<Animate::Info>
+auto Animation::GetAllAnimateInfo(Beats whichBeat, SelectionList const& selectionList) const
+    -> std::vector<Animate::Info>
 {
     return CalChart::Ranges::ToVector<Animate::Info>(GetAllAnimateInfo(whichBeat)
         | std::views::filter([&selectionList](auto&& info) { return selectionList.contains(info.mIndex); }));
 }
 
-auto Animation::GetAnimateInfoWithDistanceFromPoint(Beats whichBeat, CalChart::Coord origin) const -> std::multimap<double, Animate::Info>
+auto Animation::GetAnimateInfoWithDistanceFromPoint(Beats whichBeat, CalChart::Coord origin) const
+    -> std::multimap<double, Animate::Info>
 {
     return AddDistanceFromPointInfo(GetAllAnimateInfo(whichBeat), origin);
 }
 
-auto Animation::GetAnimateInfoWithDistanceFromPoint(Beats whichBeat, SelectionList const& selectionList, CalChart::Coord origin) const -> std::multimap<double, Animate::Info>
+auto Animation::GetAnimateInfoWithDistanceFromPoint(Beats whichBeat, SelectionList const& selectionList,
+    CalChart::Coord origin) const -> std::multimap<double, Animate::Info>
 {
     auto allSelected = GetAllAnimateInfo(whichBeat)
         | std::views::filter([&selectionList](auto&& info) { return selectionList.contains(info.mIndex); });
 
-    return std::accumulate(allSelected.begin(), allSelected.end(), std::multimap<double, Animate::Info>{}, [origin](auto&& acc, auto&& item) {
-        acc.insert({ origin.Distance(item.mMarcherInfo.mPosition), item });
-        return acc;
-    });
+    return std::accumulate(allSelected.begin(), allSelected.end(), std::multimap<double, Animate::Info>{},
+        [origin](auto&& acc, auto&& item) {
+            acc.insert({ origin.Distance(item.mMarcherInfo.mPosition), item });
+            return acc;
+        });
 }
 
-auto Animation::GenerateDotsDrawCommands(Beats whichBeat, SelectionList const& selectionList, bool drawCollisionWarning, CalChart::Configuration const& config) const -> std::vector<CalChart::Draw::DrawCommand>
+auto Animation::GenerateDotsDrawCommands(Beats whichBeat, SelectionList const& selectionList, bool drawCollisionWarning,
+    CalChart::Configuration const& config) const -> std::vector<CalChart::Draw::DrawCommand>
 {
     auto allInfo = GetAllAnimateInfo(whichBeat);
-    auto allSelected = allInfo
-        | std::views::filter([&selectionList](auto&& info) { return selectionList.contains(info.mIndex); });
-    auto allNotSelected = allInfo
-        | std::views::filter([&selectionList](auto&& info) { return !selectionList.contains(info.mIndex); });
+    auto allSelected
+        = allInfo | std::views::filter([&selectionList](auto&& info) { return selectionList.contains(info.mIndex); });
+    auto allNotSelected
+        = allInfo | std::views::filter([&selectionList](auto&& info) { return !selectionList.contains(info.mIndex); });
 
     auto drawCmds = std::vector<CalChart::Draw::DrawCommand>{};
     CalChart::append(drawCmds,
         GeneratePointDrawCommand(
-            allNotSelected, [](auto&& info) { return FacingBack(info); }, config.Get_CalChartBrushAndPen(CalChart::Colors::POINT_ANIM_BACK)));
+            allNotSelected, [](auto&& info) { return FacingBack(info); },
+            config.Get_CalChartBrushAndPen(CalChart::Colors::POINT_ANIM_BACK)));
     CalChart::append(drawCmds,
         GeneratePointDrawCommand(
-            allNotSelected, [](auto&& info) { return FacingFront(info); }, config.Get_CalChartBrushAndPen(CalChart::Colors::POINT_ANIM_FRONT)));
+            allNotSelected, [](auto&& info) { return FacingFront(info); },
+            config.Get_CalChartBrushAndPen(CalChart::Colors::POINT_ANIM_FRONT)));
     CalChart::append(drawCmds,
         GeneratePointDrawCommand(
-            allNotSelected, [](auto&& info) { return FacingSide(info); }, config.Get_CalChartBrushAndPen(CalChart::Colors::POINT_ANIM_SIDE)));
+            allNotSelected, [](auto&& info) { return FacingSide(info); },
+            config.Get_CalChartBrushAndPen(CalChart::Colors::POINT_ANIM_SIDE)));
     CalChart::append(drawCmds,
         GeneratePointDrawCommand(
-            allSelected, [](auto&& info) { return FacingBack(info); }, config.Get_CalChartBrushAndPen(CalChart::Colors::POINT_ANIM_HILIT_BACK)));
+            allSelected, [](auto&& info) { return FacingBack(info); },
+            config.Get_CalChartBrushAndPen(CalChart::Colors::POINT_ANIM_HILIT_BACK)));
     CalChart::append(drawCmds,
         GeneratePointDrawCommand(
-            allSelected, [](auto&& info) { return FacingFront(info); }, config.Get_CalChartBrushAndPen(CalChart::Colors::POINT_ANIM_HILIT_FRONT)));
+            allSelected, [](auto&& info) { return FacingFront(info); },
+            config.Get_CalChartBrushAndPen(CalChart::Colors::POINT_ANIM_HILIT_FRONT)));
     CalChart::append(drawCmds,
         GeneratePointDrawCommand(
-            allSelected, [](auto&& info) { return FacingSide(info); }, config.Get_CalChartBrushAndPen(CalChart::Colors::POINT_ANIM_HILIT_SIDE)));
+            allSelected, [](auto&& info) { return FacingSide(info); },
+            config.Get_CalChartBrushAndPen(CalChart::Colors::POINT_ANIM_HILIT_SIDE)));
 
     if (drawCollisionWarning) {
         CalChart::append(drawCmds,
             GeneratePointDrawCommand(
-                allInfo, [](auto&& info) { return CollisionWarning(info); }, config.Get_CalChartBrushAndPen(CalChart::Colors::POINT_ANIM_COLLISION_WARNING)));
+                allInfo, [](auto&& info) { return CollisionWarning(info); },
+                config.Get_CalChartBrushAndPen(CalChart::Colors::POINT_ANIM_COLLISION_WARNING)));
         CalChart::append(drawCmds,
             GeneratePointDrawCommand(
-                allInfo, [](auto&& info) { return CollisionIntersect(info); }, config.Get_CalChartBrushAndPen(CalChart::Colors::POINT_ANIM_COLLISION)));
+                allInfo, [](auto&& info) { return CollisionIntersect(info); },
+                config.Get_CalChartBrushAndPen(CalChart::Colors::POINT_ANIM_COLLISION)));
     }
     return drawCmds;
 }
 
-auto Animation::GenerateSpritesDrawCommands(Beats whichBeat, SelectionList const& selectionList, AngleStepToImageFunction imageFunction, std::optional<bool> onBeat, Configuration const& config) const -> std::vector<CalChart::Draw::DrawCommand>
+auto Animation::GenerateSpritesDrawCommands(Beats whichBeat, SelectionList const& selectionList,
+    AngleStepToImageFunction imageFunction, std::optional<bool> onBeat, Configuration const& config) const
+    -> std::vector<CalChart::Draw::DrawCommand>
 {
     constexpr auto comp_X = 0.5;
     auto comp_Y = config.Get_SpriteBitmapOffsetY();
 
-    auto drawCmds = CalChart::Ranges::ToVector<CalChart::Draw::DrawCommand>(
-        SortForSprites(GetAllAnimateInfo(whichBeat)) | std::views::transform([comp_Y, &selectionList, onBeat, imageFunction](auto&& info) {
-            auto image_offset = [&]() -> ImageBeat {
-                if (info.mMarcherInfo.mStepStyle == CalChart::MarchingStyle::Close) {
-                    return ImageBeat::Standing;
-                }
-                if (!onBeat.has_value()) {
-                    return ImageBeat::Standing;
-                }
-                return *onBeat ? ImageBeat::Left : ImageBeat::Right;
-            }();
-            auto [image, size] = imageFunction(info.mMarcherInfo.mFacingDirection, image_offset, selectionList.contains(info.mIndex));
-            auto position = info.mMarcherInfo.mPosition;
-            auto offset = CalChart::Coord{ static_cast<int>(size.x * comp_X), static_cast<int>(size.y * comp_Y) };
+    auto drawCmds = CalChart::Ranges::ToVector<CalChart::Draw::DrawCommand>(SortForSprites(GetAllAnimateInfo(whichBeat))
+        | std::views::transform([comp_Y, &selectionList, onBeat, imageFunction](auto&& info) {
+              auto image_offset = [&]() -> ImageBeat {
+                  if (info.mMarcherInfo.mStepStyle == CalChart::MarchingStyle::Close) {
+                      return ImageBeat::Standing;
+                  }
+                  if (!onBeat.has_value()) {
+                      return ImageBeat::Standing;
+                  }
+                  return *onBeat ? ImageBeat::Left : ImageBeat::Right;
+              }();
+              auto [image, size] = imageFunction(
+                  info.mMarcherInfo.mFacingDirection, image_offset, selectionList.contains(info.mIndex));
+              auto position = info.mMarcherInfo.mPosition;
+              auto offset = CalChart::Coord{ static_cast<int>(size.x * comp_X), static_cast<int>(size.y * comp_Y) };
 
-            return CalChart::Draw::Image{ position, image } - offset;
-        }));
+              return CalChart::Draw::Image{ position, image } - offset;
+          }));
     return drawCmds;
 }
 
-auto Animation::GenerateDrawCommands(
-    Beats whichBeat,
-    SelectionList const& selectionList,
-    ShowMode const& showMode,
-    Configuration const& config,
-    bool drawCollisionWarning,
-    std::optional<bool> onBeat,
+auto Animation::GenerateDrawCommands(Beats whichBeat, SelectionList const& selectionList, ShowMode const& showMode,
+    Configuration const& config, bool drawCollisionWarning, std::optional<bool> onBeat,
     AngleStepToImageFunction imageFunction) const -> std::vector<CalChart::Draw::DrawCommand>
 {
     auto drawCmds = CalChart::CreateModeDrawCommandsWithBorderOffset(config, showMode, CalChart::HowToDraw::Animation);
     auto useSprites = config.Get_UseSprites();
     if (useSprites) {
-        CalChart::append(drawCmds,
-            GenerateSpritesDrawCommands(
-                whichBeat,
-                selectionList,
-                imageFunction,
-                onBeat,
-                config));
+        CalChart::append(
+            drawCmds, GenerateSpritesDrawCommands(whichBeat, selectionList, imageFunction, onBeat, config));
     } else {
-        CalChart::append(drawCmds,
-            GenerateDotsDrawCommands(
-                whichBeat,
-                selectionList,
-                drawCollisionWarning,
-                config));
+        CalChart::append(drawCmds, GenerateDotsDrawCommands(whichBeat, selectionList, drawCollisionWarning, config));
     }
     return drawCmds + showMode.Offset();
 }

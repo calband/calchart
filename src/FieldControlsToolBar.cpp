@@ -107,7 +107,7 @@ wxAuiToolBar* CreateToolBar(wxWindow* parent, wxWindowID id, long style, CalChar
     // Reference choice
     auto refChoice = new wxChoice(tb, CALCHART__refnum_callback);
     refChoice->Append(wxT("Off"));
-    for (auto i = 1; i <= CalChart::Point::kNumRefPoints; i++) {
+    for (auto i : std::views::iota(0, CalChart::Point::kNumRefPoints)) {
         wxString buf;
         buf.sprintf(wxT("%u"), i);
         refChoice->Append(buf);

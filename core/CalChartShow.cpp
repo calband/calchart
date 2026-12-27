@@ -536,14 +536,11 @@ auto Show::toJSON() const -> nlohmann::json
 
 auto Show::GenerateSheetElements(Configuration const& config) const -> std::vector<Draw::DrawCommand>
 {
+    if (mCurrentReferencePoint.has_value()) {
+        return mSheets.at(mSheetNum).GenerateSheetElementsForReferencePoint(
+            config, mSelectionList, GetPointsLabel(), mCurrentReferencePoint.value());
+    }
     return mSheets.at(mSheetNum).GenerateSheetElements(config, mSelectionList, GetPointsLabel());
-}
-
-auto Show::GenerateSheetElementsForReferencePoint(Configuration const& config, unsigned referencePoint) const
-    -> std::vector<Draw::DrawCommand>
-{
-    return mSheets.at(mSheetNum).GenerateSheetElementsForReferencePoint(
-        config, mSelectionList, GetPointsLabel(), referencePoint);
 }
 
 auto Show::GeneratePhantomPointsDrawCommands(Configuration const& config, MarcherToPosition const& positions) const
@@ -704,6 +701,14 @@ auto Show::GetRelabelMapping(std::vector<Coord> const& source_marchers, std::vec
 
 auto Show::WillMovePoints(MarcherToPosition const& new_positions) const -> bool
 {
+    if (!mCurrentReferencePoint.has_value()) {
+        return WillMovePointsNoRef(new_positions);
+    }
+    return WillMovePointsRef(new_positions, mCurrentReferencePoint.value());
+}
+
+auto Show::WillMovePointsNoRef(MarcherToPosition const& new_positions) const -> bool
+{
     auto& sheet = mSheets.at(mSheetNum);
     for (auto&& [index, position] : new_positions) {
         if (position != sheet.GetMarcherPosition(index)) {
@@ -713,7 +718,7 @@ auto Show::WillMovePoints(MarcherToPosition const& new_positions) const -> bool
     return false;
 }
 
-auto Show::WillMoveRefPoints(MarcherToPosition const& new_positions, int ref) const -> bool
+auto Show::WillMovePointsRef(MarcherToPosition const& new_positions, int ref) const -> bool
 {
     auto& sheet = mSheets.at(mSheetNum);
     for (auto&& [index, position] : new_positions) {
@@ -785,6 +790,14 @@ auto Show::MakeToggleSelection(SelectionList const& sl) const -> SelectionList
 // otherwise, always select it
 auto Show::MakeSelectWithinPolygon(CalChart::RawPolygon_t const& polygon) const -> SelectionList
 {
+    if (mCurrentReferencePoint.has_value()) {
+        return MakeSelectWithinPolygonRef(polygon, mCurrentReferencePoint.value());
+    }
+    return MakeSelectWithinPolygonNoRef(polygon);
+}
+
+auto Show::MakeSelectWithinPolygonNoRef(CalChart::RawPolygon_t const& polygon) const -> SelectionList
+{
     if (polygon.size() < 3) {
         return {};
     }
@@ -799,7 +812,7 @@ auto Show::MakeSelectWithinPolygon(CalChart::RawPolygon_t const& polygon) const 
     return sl;
 }
 
-auto Show::MakeRefSelectWithinPolygon(CalChart::RawPolygon_t const& polygon, unsigned ref) const -> SelectionList
+auto Show::MakeSelectWithinPolygonRef(CalChart::RawPolygon_t const& polygon, unsigned ref) const -> SelectionList
 {
     if (polygon.size() < 3) {
         return {};
@@ -1095,6 +1108,20 @@ auto Show::Create_MovePointsCommand(MarcherToPosition const& new_positions) cons
 
 auto Show::Create_MovePointsCommand(int whichSheet, MarcherToPosition const& new_positions) const -> Show_command_pair
 {
+    if (mCurrentReferencePoint.has_value()) {
+        return Create_MovePointsCommandRef(whichSheet, new_positions, mCurrentReferencePoint.value());
+    }
+    return Create_MovePointsCommandNoRef(whichSheet, new_positions);
+}
+
+auto Show::Create_MovePointsCommandNoRef(MarcherToPosition const& new_positions) const -> Show_command_pair
+{
+    return Create_MovePointsCommandNoRef(GetCurrentSheetNum(), new_positions);
+}
+
+auto Show::Create_MovePointsCommandNoRef(int whichSheet, MarcherToPosition const& new_positions) const
+    -> Show_command_pair
+{
     auto const& sheet = mSheets.at(whichSheet);
     MarcherToPosition original_positions;
     for (auto&& index : new_positions) {
@@ -1118,12 +1145,12 @@ auto Show::Create_MovePointsCommand(int whichSheet, MarcherToPosition const& new
     return { action, reaction };
 }
 
-auto Show::Create_MoveRefPointsCommand(MarcherToPosition const& new_positions, unsigned ref) const -> Show_command_pair
+auto Show::Create_MovePointsCommandRef(MarcherToPosition const& new_positions, unsigned ref) const -> Show_command_pair
 {
-    return Create_MoveRefPointsCommand(GetCurrentSheetNum(), new_positions, ref);
+    return Create_MovePointsCommandRef(GetCurrentSheetNum(), new_positions, ref);
 }
 
-auto Show::Create_MoveRefPointsCommand(int whichSheet, MarcherToPosition const& new_positions, unsigned ref) const
+auto Show::Create_MovePointsCommandRef(int whichSheet, MarcherToPosition const& new_positions, unsigned ref) const
     -> Show_command_pair
 {
     auto const& sheet = mSheets.at(whichSheet);
@@ -1210,6 +1237,14 @@ auto Show::Create_DeletePointsCommand() const -> Show_command_pair
 
 auto Show::Create_RotatePointPositionsCommand(int rotateAmount) const -> Show_command_pair
 {
+    if (mCurrentReferencePoint.has_value()) {
+        return Create_RotatePointPositionsCommandRef(rotateAmount, mCurrentReferencePoint.value());
+    }
+    return Create_RotatePointPositionsCommandNoRef(rotateAmount);
+}
+
+auto Show::Create_RotatePointPositionsCommandNoRef(int rotateAmount) const -> Show_command_pair
+{
     // construct a vector of point indices in order
     std::vector<unsigned> pointIndices;
     std::copy(mSelectionList.begin(), mSelectionList.end(), std::back_inserter(pointIndices));
@@ -1230,7 +1265,7 @@ auto Show::Create_RotatePointPositionsCommand(int rotateAmount) const -> Show_co
     return Create_MovePointsCommand(positions);
 }
 
-auto Show::Create_RotateRefPointPositionsCommand(int rotateAmount, unsigned ref) const -> Show_command_pair
+auto Show::Create_RotatePointPositionsCommandRef(int rotateAmount, unsigned ref) const -> Show_command_pair
 {
     // construct a vector of point indices in order
     std::vector<unsigned> pointIndices;
@@ -1249,10 +1284,10 @@ auto Show::Create_RotateRefPointPositionsCommand(int rotateAmount, unsigned ref)
     for (int index = static_cast<int>(pointIndices.size()) - 1; index >= 0; index--) {
         positions[pointIndices[index]] = finalPositions[index];
     }
-    return Create_MoveRefPointsCommand(positions, ref);
+    return Create_MovePointsCommandRef(positions, ref);
 }
 
-auto Show::Create_ResetReferencePointToRef0(unsigned ref) const -> Show_command_pair
+auto Show::Create_ResetReferencePoint(unsigned ref) const -> Show_command_pair
 {
     MarcherToPosition positions;
     auto& sheet = mSheets.at(mSheetNum);
@@ -1261,7 +1296,7 @@ auto Show::Create_ResetReferencePointToRef0(unsigned ref) const -> Show_command_
     for (auto&& i : mSelectionList) {
         positions[i] = sheet.GetMarcherPosition(i);
     }
-    return Create_MoveRefPointsCommand(positions, ref);
+    return Create_MovePointsCommandRef(positions, ref);
 }
 
 auto Show::Create_SetSymbolCommand(SYMBOL_TYPE sym) const -> Show_command_pair
@@ -1788,43 +1823,49 @@ auto Show::GetPointsFromLabels(std::vector<std::string> const& labels) const -> 
 // Marcher position
 auto Show::GetMarcherPosition(size_t sheet, MarcherIndex i) const -> Coord
 {
+    if (mCurrentReferencePoint.has_value()) {
+        return mSheets.at(sheet).GetMarcherRefPosition(i, mCurrentReferencePoint.value());
+    }
     return mSheets.at(sheet).GetMarcherPosition(i);
 }
+
 auto Show::GetMarcherPositionOnCurrentSheet(MarcherIndex i) const -> Coord
 {
     return GetMarcherPosition(GetCurrentSheetNum(), i);
 }
+
 auto Show::GetAllMarcherPositions(size_t sheet) const -> std::vector<Coord>
 {
-    return mSheets.at(sheet).GetAllMarcherPositions();
+    if (mCurrentReferencePoint.has_value()) {
+        return GetAllMarcherRefPositions(sheet, mCurrentReferencePoint.value());
+    }
+    return GetAllMarcherNoRefPositions(sheet);
 }
+
+auto Show::GetAllMarcherNoRefPositions(size_t sheet) const -> std::vector<Coord>
+{
+    return mSheets.at(sheet).GetAllMarcherNoRefPositions();
+}
+
+auto Show::GetAllMarcherRefPositions(size_t sheet, unsigned ref) const -> std::vector<Coord>
+{
+    return mSheets.at(sheet).GetAllMarcherRefPositions(ref);
+}
+
 auto Show::GetAllMarcherPositionsOnCurrentSheet() const -> std::vector<Coord>
 {
     return GetAllMarcherPositions(GetCurrentSheetNum());
 }
 
-auto Show::GetMarcherRefPosition(size_t sheet, MarcherIndex i, unsigned ref) const -> Coord
-{
-    return mSheets.at(sheet).GetMarcherRefPosition(i, ref);
-}
-auto Show::GetMarcherRefPositionOnCurrentSheet(MarcherIndex i, unsigned ref) const -> Coord
-{
-    return GetMarcherRefPosition(GetCurrentSheetNum(), i, ref);
-}
-auto Show::GetAllMarcherRefPositions(size_t sheet, unsigned ref) const -> std::vector<Coord>
-{
-    return mSheets.at(sheet).GetAllMarcherRefPositions(ref);
-}
-auto Show::GetAllMarcherRefPositionsOnCurrentSheet(unsigned ref) const -> std::vector<Coord>
-{
-    return GetAllMarcherRefPositions(GetCurrentSheetNum(), ref);
-}
-
 // Find marcher
 auto Show::FindMarcher(size_t sheet, Coord where, Coord::units searchBounds) const -> std::optional<MarcherIndex>
 {
+    if (mCurrentReferencePoint.has_value()) {
+        return mSheets.at(sheet).FindMarcherRef(where, searchBounds, mCurrentReferencePoint.value());
+    }
     return mSheets.at(sheet).FindMarcher(where, searchBounds);
 }
+
 auto Show::FindMarcherOnCurrentSheet(Coord where, Coord::units searchBounds) const -> std::optional<MarcherIndex>
 {
     return FindMarcher(GetCurrentSheetNum(), where, searchBounds);

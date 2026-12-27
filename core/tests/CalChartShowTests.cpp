@@ -334,7 +334,8 @@ TEST_CASE("Remapping", "CalChartShowTests")
         sheet.SetPosition({ 3, 3 }, 3);
         show2->Create_AddSheetsCommand({ sheet }, 0).first(*show2);
     }
-    auto mapping = show1->GetRelabelMapping(show1->GetAllMarcherPositions(0), show2->GetAllMarcherPositions(0), 1);
+    auto mapping
+        = show1->GetRelabelMapping(show1->GetAllMarcherNoRefPositions(0), show2->GetAllMarcherNoRefPositions(0), 1);
     CHECK(*mapping == std::vector<MarcherIndex>{ 0, 1, 2, 3 });
 
     {
@@ -345,7 +346,7 @@ TEST_CASE("Remapping", "CalChartShowTests")
         sheet.SetPosition({ 3, 3 }, 0);
         show1->Create_AddSheetsCommand({ sheet }, 0).first(*show1);
     }
-    mapping = show1->GetRelabelMapping(show1->GetAllMarcherPositions(0), show2->GetAllMarcherPositions(0), 1);
+    mapping = show1->GetRelabelMapping(show1->GetAllMarcherNoRefPositions(0), show2->GetAllMarcherNoRefPositions(0), 1);
     CHECK(*mapping == std::vector<MarcherIndex>{ 3, 2, 1, 0 });
 
     {
@@ -356,7 +357,7 @@ TEST_CASE("Remapping", "CalChartShowTests")
         sheet.SetPosition({ 13, 13 }, 3);
         show1->Create_AddSheetsCommand({ sheet }, 0).first(*show1);
     }
-    mapping = show1->GetRelabelMapping(show1->GetAllMarcherPositions(0), show2->GetAllMarcherPositions(0), 1);
+    mapping = show1->GetRelabelMapping(show1->GetAllMarcherNoRefPositions(0), show2->GetAllMarcherNoRefPositions(0), 1);
     CHECK(mapping.has_value() == false);
 }
 

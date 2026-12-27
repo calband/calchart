@@ -163,3 +163,57 @@ TEST_CASE("DMCM", "CalChartContinuityToken")
     };
     CHECK(Compare(compiledResults, goldCompile));
 }
+
+TEST_CASE("MTROTATE", "CalChartContinuityToken")
+{
+    auto procs = std::vector<std::unique_ptr<Cont::Procedure>>{};
+    auto uut = std::make_unique<Cont::ProcMT>(
+        std::make_unique<Cont::FuncStep>(std::make_unique<Cont::ValueFloat>(2), std::make_unique<Cont::ValueFloat>(4),
+            std::make_unique<Cont::RefPoint>(1)),
+        std::make_unique<Cont::ValueDefined>(Cont::CC_W));
+
+    CHECK(*uut == serializeDeserialize(*uut));
+    CHECK(*uut == *uut);
+    CHECK(uut->ToString()
+        == "[CT][CPr]Procedure: [CPrMT]MarkTime for [CT][CV]Value:[CFS]Step drill at [CT][CV]Value:[CVF]2 beats for a "
+           "block size of [CT][CV]Value:[CVF]4 from point [CT][CP]Point:[CRP]Ref Point 1 facing "
+           "[CT][CV]Value:[CVC]Defined:W");
+
+    // now move things into a vector so we can work with it
+    procs.push_back(std::move(uut));
+
+    auto uut2 = std::make_unique<Cont::ProcRotate>(std::make_unique<Cont::ValueFloat>(90),
+        std::make_unique<Cont::ValueFloat>(24), std::make_unique<Cont::RefPoint>(2));
+
+    CHECK(*uut2 == serializeDeserialize(*uut2));
+    CHECK(*uut2 == *uut2);
+    CHECK(uut2->ToString()
+        == "[CT][CPr]Procedure: [CPrR]Rotate at angle [CT][CV]Value:[CVF]90 for [CT][CV]Value:[CVF]24 around "
+           "pivot point [CT][CP]Point:[CRP]Ref Point 2");
+
+    // now move things into a vector so we can work with it
+    procs.push_back(std::move(uut2));
+
+    auto uut3 = std::make_unique<Cont::ProcMTRM>(std::make_unique<Cont::ValueDefined>(Cont::CC_S));
+
+    CHECK(*uut3 == serializeDeserialize(*uut3));
+    CHECK(*uut3 == *uut3);
+    CHECK(uut3->ToString()
+        == "[CT][CPr]Procedure: [CPrMTR]MarkTime for Remaining Beats facing [CT][CV]Value:[CVC]Defined:S");
+
+    // now move things into a vector so we can work with it
+    procs.push_back(std::move(uut3));
+
+    auto sheets = CreateSheetsForTest({ 0, 0 }, { -8, 0 }, { 0, 8 }, { -8, 8 }, 40);
+    auto continuity = Continuity(std::move(procs));
+    auto [compiledResults, errors] = GetCompiledResults(sheets, continuity);
+
+    auto goldCompile = std::vector<Animate::Command>{
+        Animate::CommandStill{ Coord{ 0, 0 }, 4, Animate::CommandStill::Style::MarkTime, CalChart::Degree{ 90 } },
+        Animate::CommandRotate{ Coord{ 0, 0 }, 24, Coord{ 0, 128 }, 128, CalChart::Degree{ 90 },
+            CalChart::Degree{ 180 }, CalChart::Degree{ 90 } },
+        Animate::CommandStill{
+            Coord{ -128, 128 }, 12, Animate::CommandStill::Style::MarkTime, CalChart::Degree{ 180 } },
+    };
+    CHECK(Compare(compiledResults, goldCompile));
+}

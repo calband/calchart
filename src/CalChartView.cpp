@@ -209,7 +209,7 @@ void CalChartView::DoResetReferencePoint()
     if (mShow->GetSelectionList().size() == 0) {
         return;
     }
-    auto cmd = mShow->Create_ResetReferencePointToRef0();
+    auto cmd = mShow->Create_ResetReferencePoint();
     GetDocument()->GetCommandProcessor()->Submit(cmd.release());
 }
 

@@ -1320,7 +1320,12 @@ void CalChartFrame::SetMode()
 
 void CalChartFrame::OnCmd_ReferenceNumber(wxCommandEvent& event)
 {
-    GetFieldView()->SetActiveReferencePoint(static_cast<wxChoice*>(FindWindow(event.GetId()))->GetSelection());
+    auto selection = static_cast<unsigned>(static_cast<wxChoice*>(FindWindow(event.GetId()))->GetSelection());
+    if (selection == 0) {
+        GetFieldView()->SetActiveReferencePoint(std::nullopt);
+    } else {
+        GetFieldView()->SetActiveReferencePoint(selection - 1);
+    }
 }
 
 void CalChartFrame::OnEnableDrawPaths(wxCommandEvent& event)

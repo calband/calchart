@@ -51,27 +51,15 @@ auto GetDebugShow()
     return show;
 }
 
-auto GetDebugFieldThumbnailBrowserHandlers(
-    CalChart::Show& show,
-    CalChart::Configuration& config,
-    wxWindow* window) -> FieldThumbnailBrowser::Handlers
+auto GetDebugFieldThumbnailBrowserHandlers(CalChart::Show& show, CalChart::Configuration& config, wxWindow* window)
+    -> FieldThumbnailBrowser::Handlers
 {
     return {
-        [&show]() {
-            return show.GetShowMode().Size();
-        },
-        [&show]() {
-            return show.GetNumSheets();
-        },
-        [&show]() {
-            return show.GetCurrentSheetNum();
-        },
-        [&show]() {
-            return show.GetSheetsName();
-        },
-        [&show, &config]() {
-            return show.GenerateFieldWithMarchersDrawCommands(config);
-        },
+        [&show]() { return show.GetShowMode().Size(); },
+        [&show]() { return show.GetNumSheets(); },
+        [&show]() { return show.GetCurrentSheetNum(); },
+        [&show]() { return show.GetSheetsName(); },
+        [&show, &config]() { return show.GenerateFieldWithMarchersDrawCommands(config); },
         [&show, window](size_t sheet_num) {
             auto numSheets = show.GetNumSheets();
             if (sheet_num >= numSheets) {
@@ -87,8 +75,7 @@ auto GetDebugFieldThumbnailBrowserHandlers(
 void DebugFieldThumbnailBrowser(wxWindow* parent, CalChart::Configuration& config)
 {
     auto show = GetDebugShow();
-    auto* dialog = new wxDialog(parent, wxID_ANY, "Field Thumbnail Browser Test",
-        wxDefaultPosition, wxSize(800, 600),
+    auto* dialog = new wxDialog(parent, wxID_ANY, "Field Thumbnail Browser Test", wxDefaultPosition, wxSize(800, 600),
         wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
     auto* browser = new FieldThumbnailBrowser(config, dialog);
 

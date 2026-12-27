@@ -106,9 +106,13 @@ ColorSetupCanvas::ColorSetupCanvas(CalChart::Configuration& config, wxWindow* pa
     for (auto i = 0; i < 4; ++i) {
         mShow->Create_MovePointsCommand({ { i, field_offset + Coord(Int2CoordUnits(i * 4), Int2CoordUnits(6)) } })
             .first(*mShow);
-        mShow->Create_MoveRefPointsCommand({ { i, field_offset + Coord(Int2CoordUnits(i * 4), Int2CoordUnits(2)) } }, 0)
+    }
+    mShow->SetCurrentReferencePoint(0);
+    for (auto i = 0; i < 4; ++i) {
+        mShow->Create_MovePointsCommandRef({ { i, field_offset + Coord(Int2CoordUnits(i * 4), Int2CoordUnits(2)) } }, 0)
             .first(*mShow);
     }
+    mShow->SetCurrentReferencePoint(std::nullopt);
 
     mShow->Create_AddSheetsCommand({ mShow->CopyCurrentSheet() }, 1).first(*mShow);
     mShow->Create_SetCurrentSheetCommand(1).first(*mShow);
@@ -119,6 +123,7 @@ ColorSetupCanvas::ColorSetupCanvas(CalChart::Configuration& config, wxWindow* pa
             .first(*mShow);
     }
     mShow->Create_SetCurrentSheetCommand(0).first(*mShow);
+    mShow->SetCurrentReferencePoint(0);
 
     SelectionList list;
     list.insert(2);
@@ -211,7 +216,7 @@ void ColorSetupCanvas::OnPaint(wxPaintEvent&)
         mShow->GenerateGhostPointsDrawCommands(mShow->GetCurrentSheetNum() + 1, mConfig, mShow->GetSelectionList()));
 
     // Draw the points
-    CalChart::append(drawCmds, mShow->GenerateSheetElementsForReferencePoint(mConfig, 0));
+    CalChart::append(drawCmds, mShow->GenerateSheetElements(mConfig));
 
     // draw the path, but because we're not a real show, we have to make the path manually.
     CalChart::append(drawCmds,
