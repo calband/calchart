@@ -38,8 +38,7 @@ inline constexpr auto kCoordDecimal = (1U << kCoordShift);
 
 template <typename T>
 concept Arithmetic = std::is_arithmetic_v<T>;
-template <Arithmetic T>
-struct CoordBasic {
+template <Arithmetic T> struct CoordBasic {
     using units = T;
 
     enum class CollisionType {
@@ -107,7 +106,8 @@ struct CoordBasic {
         return *this;
     }
 
-    constexpr auto operator<=>(CoordBasic<T> const&) const = default;
+    constexpr auto operator<=>(CoordBasic<T> const& o) const { return std::tie(y, x) <=> std::tie(o.y, o.x); }
+    constexpr auto operator==(CoordBasic<T> const&) const -> bool = default;
 
     [[nodiscard]] auto Magnitude() const -> float;
     [[nodiscard]] auto DM_Magnitude() const -> float; // check for diagonal military also
@@ -133,8 +133,7 @@ struct CoordBasic {
 using Coord = CoordBasic<int>;
 using MarcherToPosition = std::map<MarcherIndex, Coord>;
 
-template <Arithmetic T>
-[[nodiscard]] constexpr auto operator+(CoordBasic<T> lhs, CoordBasic<T> rhs) -> CoordBasic<T>
+template <Arithmetic T> [[nodiscard]] constexpr auto operator+(CoordBasic<T> lhs, CoordBasic<T> rhs) -> CoordBasic<T>
 {
     lhs += rhs;
     return lhs;
@@ -146,22 +145,19 @@ template <Arithmetic T>
     return lhs;
 }
 
-template <Arithmetic T>
-[[nodiscard]] constexpr auto operator*(Coord lhs, T rhs) -> Coord
+template <Arithmetic T> [[nodiscard]] constexpr auto operator*(Coord lhs, T rhs) -> Coord
 {
     lhs *= rhs;
     return lhs;
 }
 
-template <Arithmetic T>
-[[nodiscard]] constexpr auto operator*(T lhs, Coord rhs) -> Coord
+template <Arithmetic T> [[nodiscard]] constexpr auto operator*(T lhs, Coord rhs) -> Coord
 {
     rhs *= lhs;
     return rhs;
 }
 
-template <Arithmetic T>
-[[nodiscard]] constexpr auto operator/(Coord lhs, T rhs) -> Coord
+template <Arithmetic T> [[nodiscard]] constexpr auto operator/(Coord lhs, T rhs) -> Coord
 {
     lhs /= rhs;
     return lhs;
@@ -169,14 +165,10 @@ template <Arithmetic T>
 
 [[nodiscard]] constexpr auto operator-(Coord c) -> Coord { return -1 * c; }
 
-inline auto operator<<(std::ostream& os, Coord c) -> std::ostream&
-{
-    return os << "(" << c.x << "," << c.y << ")";
-}
+inline auto operator<<(std::ostream& os, Coord c) -> std::ostream& { return os << "(" << c.x << "," << c.y << ")"; }
 
 // RoundToCoordUnits: Use when number is already in Coord format, just needs to be rounded.
-template <Arithmetic T>
-constexpr auto RoundToCoordUnits(T inCoord)
+template <Arithmetic T> constexpr auto RoundToCoordUnits(T inCoord)
 {
     constexpr auto point5 = 0.5;
     return static_cast<CalChart::Coord::units>((inCoord < 0) ? (inCoord - point5) : (inCoord + point5));
@@ -184,75 +176,66 @@ constexpr auto RoundToCoordUnits(T inCoord)
 
 // RoundToCoordUnits, CoordUnits2Float
 //  Use when we want to convert to Coord system
-template <Arithmetic T>
-constexpr auto Float2CoordUnits(T a)
+template <Arithmetic T> constexpr auto Float2CoordUnits(T a)
 {
     return static_cast<CalChart::Coord::units>(RoundToCoordUnits(a * CalChart::kCoordDecimal));
 }
 
-template <Arithmetic T>
-constexpr auto CoordUnits2Float(T a)
+template <Arithmetic T> constexpr auto CoordUnits2Float(T a)
 {
     return a / static_cast<double>(CalChart::kCoordDecimal);
 }
 
 // Int2CoordUnits, CoordUnits2Int
 //  Use when we want to convert to Coord system
-template <Arithmetic T>
-constexpr auto Int2CoordUnits(T a)
+template <Arithmetic T> constexpr auto Int2CoordUnits(T a)
 {
     return static_cast<CalChart::Coord::units>(a * CalChart::kCoordDecimal);
 }
-template <Arithmetic T>
-constexpr auto CoordUnits2Int(T a)
+template <Arithmetic T> constexpr auto CoordUnits2Int(T a)
 {
     return static_cast<int>(a / static_cast<int>(CalChart::kCoordDecimal));
 }
 
 // Create vector is going to create a vector in that direction, except diagonals are different!
-template <Arithmetic T>
-constexpr auto CreateCalChartVector(CalChart::Radian dir, T mag) -> CalChart::Coord
+template <Arithmetic T> constexpr auto CreateCalChartVector(CalChart::Radian dir, T mag) -> CalChart::Coord
 {
     // using std::apply to apply a function to each tuple argument.
-    return Coord{ std::apply([mag](auto... x) { return std::make_tuple(Float2CoordUnits(x * mag)...); }, CreateCalChartUnitVector(dir)) };
+    return Coord{ std::apply(
+        [mag](auto... x) { return std::make_tuple(Float2CoordUnits(x * mag)...); }, CreateCalChartUnitVector(dir)) };
 }
 
-template <Arithmetic T>
-constexpr auto CreateCalChartVector(CalChart::Degree dir, T mag) -> CalChart::Coord
+template <Arithmetic T> constexpr auto CreateCalChartVector(CalChart::Degree dir, T mag) -> CalChart::Coord
 {
     return CreateCalChartVector(static_cast<CalChart::Radian>(dir), mag);
 }
 
-template <Arithmetic T>
-constexpr auto CreateVector(CalChart::Radian dir, T mag) -> CalChart::Coord
+template <Arithmetic T> constexpr auto CreateVector(CalChart::Radian dir, T mag) -> CalChart::Coord
 {
     // using std::apply to apply a function to each tuple argument.
-    return Coord{ std::apply([mag](auto... x) { return std::make_tuple(Float2CoordUnits(x * mag)...); }, CreateUnitVector(dir)) };
+    return Coord{ std::apply(
+        [mag](auto... x) { return std::make_tuple(Float2CoordUnits(x * mag)...); }, CreateUnitVector(dir)) };
 }
 
-template <Arithmetic T>
-constexpr auto CreateVector(CalChart::Degree dir, T mag) -> CalChart::Coord
+template <Arithmetic T> constexpr auto CreateVector(CalChart::Degree dir, T mag) -> CalChart::Coord
 {
     return CreateVector(static_cast<CalChart::Radian>(dir), mag);
 }
 
-template <Arithmetic T>
-constexpr auto CreateCoordVector(CalChart::Radian dir, T mag) -> CalChart::Coord
+template <Arithmetic T> constexpr auto CreateCoordVector(CalChart::Radian dir, T mag) -> CalChart::Coord
 {
     // using std::apply to apply a function to each tuple argument.
     return Coord{ std::apply([mag](auto... x) { return std::make_tuple((x * mag)...); }, CreateUnitVector(dir)) };
 }
 
-template <Arithmetic T>
-constexpr auto CreateCoordVector(CalChart::Degree dir, T mag) -> CalChart::Coord
+template <Arithmetic T> constexpr auto CreateCoordVector(CalChart::Degree dir, T mag) -> CalChart::Coord
 {
     return CreateCoordVector(static_cast<CalChart::Radian>(dir), mag);
 }
 
 // Implementation details
 // Angle of vector {0, 0} and this.
-template <Arithmetic T>
-inline auto CoordBasic<T>::Direction() const -> CalChart::Radian
+template <Arithmetic T> inline auto CoordBasic<T>::Direction() const -> CalChart::Radian
 {
     // Check for zero or near-zero magnitude to avoid unreliable angle calculations
     auto mag = Magnitude();
@@ -271,22 +254,19 @@ inline auto CoordBasic<T>::Direction() const -> CalChart::Radian
 }
 
 // Direction of vector this and other
-template <Arithmetic T>
-inline auto CoordBasic<T>::Direction(CoordBasic<T> c) const -> CalChart::Radian
+template <Arithmetic T> inline auto CoordBasic<T>::Direction(CoordBasic<T> c) const -> CalChart::Radian
 {
     return (c - *this).Direction();
 }
 
 // Get magnitude of vector
-template <Arithmetic T>
-inline auto CoordBasic<T>::Magnitude() const -> float
+template <Arithmetic T> inline auto CoordBasic<T>::Magnitude() const -> float
 {
     return static_cast<float>(std::hypot(CoordUnits2Float(x), CoordUnits2Float(y)));
 }
 
 // Get magnitude, but check for diagonal military
-template <Arithmetic T>
-inline auto CoordBasic<T>::DM_Magnitude() const -> float
+template <Arithmetic T> inline auto CoordBasic<T>::DM_Magnitude() const -> float
 {
     if ((x == y) || (x == -y)) {
         return static_cast<float>(CoordUnits2Float(std::abs(x)));
@@ -320,17 +300,12 @@ inline auto CoordBasic<T>::DetectCollision(CoordBasic<T> c) const -> CoordBasic<
 }
 
 // Custom formatter specialization for CalChart::Coord
-template <>
-struct std::formatter<CalChart::Coord> {
+template <> struct std::formatter<CalChart::Coord> {
     // No parse function needed since we have no format specifiers
-    static constexpr auto parse(std::format_parse_context& ctx)
-    {
-        return ctx.begin();
-    }
+    static constexpr auto parse(std::format_parse_context& ctx) { return ctx.begin(); }
 
     // Formats the CalChart::Coord object
-    template <typename FormatContext>
-    static auto format(const CalChart::Coord& coord, FormatContext& ctx)
+    template <typename FormatContext> static auto format(const CalChart::Coord& coord, FormatContext& ctx)
     {
         return std::format_to(ctx.out(), "({}, {})", coord.x, coord.y);
     }

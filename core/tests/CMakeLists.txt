@@ -17,6 +17,7 @@ add_executable(CalChartCoreTests
   ${CMAKE_CURRENT_SOURCE_DIR}/CalChartGitHubIssueSubmitterTests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/CalChartImageTests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/CalChartMeasureTests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/CalChartMovePointsToolTests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/CalChartPerformanceRegistryTests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/CalChartPointTests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/CalChartSheetTests.cpp

@@ -991,7 +991,7 @@ void CalChartFrame::OnCmd_shape_x(wxCommandEvent&) { SetCurrentMove(CalChart::Mo
 
 void CalChartFrame::OnCmd_shape_cross(wxCommandEvent&) { SetCurrentMove(CalChart::MoveMode::ShapeCross); }
 
-void CalChartFrame::OnCmd_shape_box(wxCommandEvent&) { SetCurrentMove(CalChart::MoveMode::ShapeRectange); }
+void CalChartFrame::OnCmd_shape_box(wxCommandEvent&) { SetCurrentMove(CalChart::MoveMode::ShapeRectangle); }
 
 void CalChartFrame::OnCmd_shape_ellipse(wxCommandEvent&) { SetCurrentMove(CalChart::MoveMode::ShapeEllipse); }
 
