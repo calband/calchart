@@ -309,8 +309,6 @@ CalChartFrame::CalChartFrame(wxDocument* doc, wxView* view, CalChart::Configurat
                 "Show Draw Performance...", "Display draw performance metrics", [this] { OnShowDrawPerformance(); } },
             wxUI::Item{ "Export Debug Dump...", "Export debug information for troubleshooting",
                 [this] { OnExportDebugDump(); } },
-            wxUI::Item{ "Export Debug Dump...", "Export debug information for troubleshooting",
-                [this] { OnExportDebugDump(); } },
         },
         wxUI::Menu{
             "&Help",
