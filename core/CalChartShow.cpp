@@ -35,6 +35,7 @@
 #include "e7_transition_solver.h"
 
 #include <algorithm>
+#include <chrono>
 #include <functional>
 #include <iostream>
 #include <iterator>
@@ -149,15 +150,30 @@ auto SelectionListFromJSON(nlohmann::json const& json) -> SelectionList
     return selectionList;
 }
 
-auto OptionalDescriptionFromJSON(nlohmann::json const& json) -> std::optional<std::string>
+auto InfoLogFromJSON(nlohmann::json const& json) -> std::vector<std::string>
 {
-    if (!json.contains("description")) {
+    if (!json.is_array()) {
+        throw CC_FileException("bad Show JSON: info_log must be an array");
+    }
+    auto infoLog = std::vector<std::string>{};
+    for (auto const& entry : json) {
+        if (!entry.is_string()) {
+            throw CC_FileException("bad Show JSON: info_log entry must be a string");
+        }
+        infoLog.push_back(entry.get<std::string>());
+    }
+    return infoLog;
+}
+
+auto OptionalInfoLogFromJSON(nlohmann::json const& json) -> std::optional<std::vector<std::string>>
+{
+    if (!json.contains("info_log")) {
         return std::nullopt;
     }
-    if (!json.at("description").is_string()) {
+    if (!json.at("info_log").is_array()) {
         return std::nullopt;
     }
-    return json.at("description").get<std::string>();
+    return InfoLogFromJSON(json.at("info_log"));
 }
 
 auto OptionalSelectionListFromJSON(nlohmann::json const& json) -> std::optional<SelectionList>
@@ -171,6 +187,11 @@ auto OptionalSelectionListFromJSON(nlohmann::json const& json) -> std::optional<
     return SelectionListFromJSON(json.at("selection_list"));
 }
 
+auto GetCreateInfo() -> std::string
+{
+    return std::format(
+        "Created with {} on {:%B %d, %Y at %H:%M} UTC", CC_GIT_VERSION, std::chrono::system_clock::now());
+}
 }
 
 namespace CalChart {
@@ -181,6 +202,7 @@ std::unique_ptr<Show> Show::Create(ShowMode const& mode)
     auto show = std::unique_ptr<Show>(new Show{ mode });
     show->InsertSheet(Sheet(show->GetNumPoints(), "1"), 0);
     show->SetCurrentSheet(0);
+    show->mInfoLog.push_back(GetCreateInfo());
     return show;
 }
 
@@ -274,8 +296,7 @@ Show::Show(Version_3_3_and_earlier, ShowMode const& mode, Reader reader, ParseEr
     // <INGL_DESC><SIZE>
     if (INGL_DESC == name) {
         std::vector<uint8_t> data = reader.GetVector<uint8_t>();
-        auto str = (char const*)&data[0];
-        SetDescr(std::string(str, strlen(str)));
+        (void)data; // Description no longer used.
         // peek for the next name
         name = reader.Get<uint32_t>();
     }
@@ -345,12 +366,24 @@ Show::Show(ShowMode const& mode, Reader reader, ParseErrorHandlers const* correc
         }
         show.SetPointLabelAndInstrument(currentLabels);
     };
-    auto parse_INGL_DESC = [](Show& show, Reader reader) {
+    auto parse_INGL_DESC = []([[maybe_unused]] Show& show, Reader reader) {
         auto str = reader.Get<std::string>();
         if (reader.size() != 0) {
             throw CC_FileException("Description the wrong size", INGL_DESC);
         }
-        show.SetDescr(str);
+        (void)str; // Description no longer used.
+    };
+    auto parse_INGL_INFO = [](Show& show, Reader reader) {
+        if (reader.size() < 4) {
+            throw CC_FileException("Incorrect size", INGL_INFO);
+        }
+        auto numEntries = reader.Get<uint32_t>();
+        while (numEntries-- > 0) {
+            show.mInfoLog.push_back(reader.Get<std::string>());
+        }
+        if (reader.size() != 0) {
+            throw CC_FileException("Info the wrong size", INGL_INFO);
+        }
     };
     auto parse_INGL_SHET = [correction](Show& show, Reader reader) {
         Sheet sheet(show.GetNumPoints(), reader, correction);
@@ -368,7 +401,7 @@ Show::Show(ShowMode const& mode, Reader reader, ParseErrorHandlers const* correc
     };
     auto parse_INGL_CURR = [](Show& show, Reader reader) {
         if (reader.size() != 4) {
-            throw CC_FileException("Incorrect size", INGL_SIZE);
+            throw CC_FileException("Incorrect size", INGL_CURR);
         }
         show.mSheetNum = reader.Get<uint32_t>();
     };
@@ -384,6 +417,7 @@ Show::Show(ShowMode const& mode, Reader reader, ParseErrorHandlers const* correc
             { INGL_LABL, parse_INGL_LABL },
             { INGL_INST, parse_INGL_INST },
             { INGL_DESC, parse_INGL_DESC },
+            { INGL_INFO, parse_INGL_INFO },
             { INGL_SHET, parse_INGL_SHET },
             { INGL_SELE, parse_INGL_SELE },
             { INGL_CURR, parse_INGL_CURR },
@@ -414,7 +448,7 @@ Show::Show(ShowMode const& mode, Reader reader, ParseErrorHandlers const* correc
 
 // We assume that we've already scrubbed the JSON to confirm to the schema
 Show::Show(nlohmann::json const& json)
-    : mDescr{ OptionalDescriptionFromJSON(json).value_or("") }
+    : mInfoLog{ OptionalInfoLogFromJSON(json).value_or(std::vector<std::string>{}) }
     , mDotLabelAndInstrument{ LabelsAndInstrumentsFromJSON(json.at("labels_and_instruments")) }
     , mSheets{ SheetsFromJSON(json.at("sheets")) }
     , mMode{ CreateShowModeFromJSON(json.at("mode")) }
@@ -457,11 +491,14 @@ auto Show::SerializeShowData() const -> std::vector<std::byte>
         Append(result, Construct_block(INGL_INST, instruments));
     }
 
-    // write Description
-    if (!GetDescr().empty()) {
-        std::vector<std::byte> descr;
-        AppendAndNullTerminate(descr, GetDescr());
-        Append(result, Construct_block(INGL_DESC, descr));
+    // Write info log
+    if (!mInfoLog.empty()) {
+        std::vector<std::byte> infoLog;
+        Append(infoLog, uint32_t(mInfoLog.size()));
+        for (auto& entry : mInfoLog) {
+            AppendAndNullTerminate(infoLog, entry);
+        }
+        Append(result, Construct_block(INGL_INFO, infoLog));
     }
 
     // Handle sheets
@@ -521,8 +558,8 @@ auto Show::toJSON() const -> nlohmann::json
     };
 
     // Add optional fields
-    if (!mDescr.empty()) {
-        result["description"] = mDescr;
+    if (!mInfoLog.empty()) {
+        result["info_log"] = mInfoLog;
     }
     if (!std::get<0>(mMedia).empty()) {
         result["media"] = FileDataToJSON(mMedia);
@@ -905,7 +942,6 @@ auto Show::toOnlineViewerJSON(Animation const& compiledShow) const -> nlohmann::
     j["title"] = "(MANUAL) the show title that you want people to see goes here"; // TODO; For now, this will be
                                                                                   // manually added to the exported file
     j["year"] = "(MANUAL) enter show year (e.g. 2017)"; // TODO; Should eventually save automatically
-    j["description"] = mDescr;
     std::vector<std::string> ptLabels;
     std::transform(mDotLabelAndInstrument.begin(), mDotLabelAndInstrument.end(), std::back_inserter(ptLabels),
         [](auto&& i) { return i.first; });

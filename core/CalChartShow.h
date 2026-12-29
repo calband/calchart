@@ -303,6 +303,9 @@ public:
     [[nodiscard]] auto GetMedia() const -> FileData const& { return mMedia; }
     [[nodiscard]] auto GetMediaVersion() const -> uint64_t { return mMediaVersion; }
 
+    // info
+    [[nodiscard]] auto GetInfoLog() const { return mInfoLog; };
+
     // utility
     [[nodiscard]] static auto GetRelabelMapping(std::vector<Coord> const& source_marchers,
         std::vector<Coord> const& target_marchers, CalChart::Coord::units tolerance)
@@ -389,10 +392,6 @@ private:
     void DeletePoints(SelectionList const& sl);
     void SetPointLabelAndInstrument(std::vector<std::pair<std::string, std::string>> const& labels);
 
-    // Descriptions aren't used, but keeping this alive.  See issue #203
-    [[nodiscard]] auto GetDescr() const { return mDescr; }
-    void SetDescr(std::string const& newdescr) { mDescr = newdescr; }
-
     void SetShowMode(ShowMode const&);
 
     // implementation and helper functions
@@ -409,7 +408,7 @@ private:
     [[nodiscard]] auto GetAllMarcherRefPositions(size_t sheet, unsigned ref) const -> std::vector<Coord>;
 
     // members
-    std::string mDescr;
+    std::vector<std::string> mInfoLog;
     // labels and instruments go hand in hand, put them together to make sure we don't have extras or missing
     std::vector<std::pair<std::string, std::string>> mDotLabelAndInstrument;
     Sheet_container_t mSheets;
