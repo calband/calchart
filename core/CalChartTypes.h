@@ -34,7 +34,8 @@ namespace CalChart {
 
 // error occurred on parsing.  First arg is what went wrong, second is the values that need to be fixed.
 // return a string of what to try parsing.
-using ContinuityParseCorrection_t = std::function<std::string(std::string const&, std::string const&, int line, int column)>;
+using ContinuityParseCorrection_t
+    = std::function<std::string(std::string const&, std::string const&, int line, int column)>;
 using VersionMismatchNotice_t = std::function<bool(int, int)>;
 
 struct ParseErrorHandlers {
@@ -48,7 +49,8 @@ using SelectionList = std::set<MarcherIndex>;
 using Beats = unsigned;
 using Tempo = unsigned; // tempo is in BPM
 using Seconds = std::chrono::duration<float>; // duration in seconds with floating-point precision
-using Fermatas = std::map<CalChart::Beats, CalChart::Seconds>; // Fermatas are additional timing adjustments to a specific beat.
+using Fermatas
+    = std::map<CalChart::Beats, CalChart::Seconds>; // Fermatas are additional timing adjustments to a specific beat.
 
 // A sheet has a collection of info related to the timing of the beats:
 // Tempo
@@ -67,7 +69,7 @@ enum class MoveMode {
     ShapeLine,
     ShapeX,
     ShapeCross,
-    ShapeRectange,
+    ShapeRectangle,
     ShapeEllipse,
     ShapeDraw,
     MoveLine,

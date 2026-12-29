@@ -25,16 +25,17 @@
  * CalChart MovePoints
  * MovePoints represent the way that a user may move Marchers around on a field.  These objects control both the shapes
  * that should be drawn to represent the move, but also the calculations on where the marchers will be after they move.
- * This allows the UI to create objects that represent how the user wants to move marchers on the field.  The "what" to draw
- * is returned by reading the ShapeList of the Move Points, and TransformPoints translates each point position to the new placement.
+ * This allows the UI to create objects that represent how the user wants to move marchers on the field.  The "what" to
+ * draw is returned by reading the ShapeList of the Move Points, and TransformPoints translates each point position to
+ * the new placement.
  *
- * Some MovePoints objects require multiple "clicks", for example like Rotate.  You would first click at the radius, then click
- * and drag around the arc.  So multiple clicks state are stored in each MovePoint.  Only when the "IsReadyForMoving" is true
- * does the TransformPoints result in meaningful data.
+ * Some MovePoints objects require multiple "clicks", for example like Rotate.  You would first click at the radius,
+ * then click and drag around the arc.  So multiple clicks state are stored in each MovePoint.  Only when the
+ * "IsReadyForMoving" is true does the TransformPoints result in meaningful data.
  *
- * Because the user may click again in a place they have clicked, we have the concept of "Done".  For example, on a rotate move
- * command the user may press on the Radius twice, for example to re-center.  So the IsDone means that this MovePoints object
- * will not handle any more "Clicks.
+ * Because the user may click again in a place they have clicked, we have the concept of "Done".  For example, on a
+ * rotate move command the user may press on the Radius twice, for example to re-center.  So the IsDone means that this
+ * MovePoints object will not handle any more "Clicks.
  */
 
 #include "CalChartCoord.h"
@@ -60,8 +61,7 @@ public:
 
     // provides both the high resolution point and the low resolution point.
 
-    template <typename Function>
-    void OnMove(CalChart::Coord p, Function snapper)
+    template <typename Function> void OnMove(CalChart::Coord p, Function snapper)
     {
         if (!m_shape_list.empty()) {
             m_shape_list.back()->OnMove(p, snapper);
@@ -93,5 +93,7 @@ protected:
     std::vector<std::unique_ptr<CalChart::Shape>> m_shape_list;
     Drag move_drag = Drag::NONE;
 };
+
+auto get_ordered_selection(MarcherToPosition const& select_list) -> std::vector<MarcherIndex>;
 
 }

@@ -31,8 +31,7 @@
 #include <ranges>
 
 namespace {
-template <typename T>
-auto CoordPair_cast(CalChart::Coord const coord) -> std::pair<T, T>
+template <typename T> auto CoordPair_cast(CalChart::Coord const coord) -> std::pair<T, T>
 {
     return { static_cast<T>(coord.x), static_cast<T>(coord.y) };
 }
@@ -130,7 +129,7 @@ public:
     void OnClickDown(CalChart::Coord pos) override;
 };
 
-std::unique_ptr<MovePointsTool> MovePointsTool::Create(CalChart::MoveMode curr_move)
+auto MovePointsTool::Create(CalChart::MoveMode curr_move) -> std::unique_ptr<MovePointsTool>
 {
     switch (curr_move) {
     case CalChart::MoveMode::Normal:
@@ -141,7 +140,7 @@ std::unique_ptr<MovePointsTool> MovePointsTool::Create(CalChart::MoveMode curr_m
         return std::make_unique<MovePointsTool_ShapeX>();
     case CalChart::MoveMode::ShapeCross:
         return std::make_unique<MovePointsTool_ShapeCross>();
-    case CalChart::MoveMode::ShapeRectange:
+    case CalChart::MoveMode::ShapeRectangle:
         return std::make_unique<MovePointsTool_ShapeRectangle>();
     case CalChart::MoveMode::ShapeEllipse:
         return std::make_unique<MovePointsTool_ShapeEllipse>();
@@ -179,7 +178,7 @@ static auto GetTransformedPoints(const Matrix<T>& transmat, MarcherToPosition co
     return result;
 }
 
-static auto get_ordered_selection(MarcherToPosition const& select_list) -> std::vector<MarcherIndex>
+auto get_ordered_selection(MarcherToPosition const& select_list) -> std::vector<MarcherIndex>
 {
     // stuff all the points into a map, which will order them.  Then pull out the points.
     std::multimap<CalChart::Coord, MarcherIndex> ordered;
@@ -230,8 +229,7 @@ void MovePointsTool::BeginMoveDrag(Drag type, CalChart::Coord start)
 auto MovePointsTool::GenerateDrawCommands() const -> std::vector<CalChart::Draw::DrawCommand>
 {
     return CalChart::Draw::toDrawCommands(m_shape_list
-        | std::views::transform([](auto&& shape) { return shape->GetCC_DrawCommand(); })
-        | std::views::join);
+        | std::views::transform([](auto&& shape) { return shape->GetCC_DrawCommand(); }) | std::views::join);
 }
 
 void MovePointsTool::AddMoveDrag(Drag type, std::unique_ptr<CalChart::Shape> shape)
@@ -240,10 +238,7 @@ void MovePointsTool::AddMoveDrag(Drag type, std::unique_ptr<CalChart::Shape> sha
     m_shape_list.emplace_back(std::move(shape));
 }
 
-void MovePointsTool_MoveLine::OnClickDown(CalChart::Coord pos)
-{
-    BeginMoveDrag(Drag::LINE, pos);
-}
+void MovePointsTool_MoveLine::OnClickDown(CalChart::Coord pos) { BeginMoveDrag(Drag::LINE, pos); }
 
 auto MovePointsTool_MoveLine::TransformPoints(MarcherToPosition const& select_list) const -> MarcherToPosition
 {
@@ -254,26 +249,22 @@ auto MovePointsTool_MoveLine::TransformPoints(MarcherToPosition const& select_li
     auto curr_pos = start;
     MarcherToPosition result;
     auto ordered = get_ordered_selection(select_list);
-    for (auto i : ordered) {
-        // should this have a snap to grid?
-        result[i] = curr_pos;
+    for (auto&& who : ordered) {
+        result[who] = curr_pos;
         curr_pos += second - start;
     }
     return result;
 }
 
-void MovePointsTool_Normal::OnClickDown(CalChart::Coord pos)
-{
-    BeginMoveDrag(Drag::LINE, pos);
-}
+void MovePointsTool_Normal::OnClickDown(CalChart::Coord pos) { BeginMoveDrag(Drag::LINE, pos); }
 
 auto MovePointsTool_Normal::TransformPoints(MarcherToPosition const& select_list) const -> MarcherToPosition
 {
     auto* shape = static_cast<CalChart::Shape_2point const*>(m_shape_list.back().get());
     auto pos = shape->GetPoint() - shape->GetOrigin();
     MarcherToPosition result;
-    for (auto i = select_list.begin(); i != select_list.end(); ++i) {
-        result[i->first] = i->second + pos;
+    for (auto&& [who, where] : select_list) {
+        result[who] = where + pos;
     }
     return result;
 }
@@ -299,8 +290,7 @@ auto MovePointsTool_MoveRotate::TransformPoints(MarcherToPosition const& select_
     auto start = dynamic_cast<CalChart::Shape_1point const&>(*m_shape_list[0]).GetOrigin();
     auto [start_x, start_y] = CoordPair_cast<double>(start);
     auto r = -((CalChart::Shape_arc*)m_shape_list.back().get())->GetAngle();
-    auto m = TranslationMatrix{ Vector<double>{ -start_x, -start_y, 0 } }
-        * ZRotationMatrix(r.getValue())
+    auto m = TranslationMatrix{ Vector<double>{ -start_x, -start_y, 0 } } * ZRotationMatrix(r.getValue())
         * TranslationMatrix{ Vector<double>{ start_x, start_y, 0 } };
     return GetTransformedPoints(m, select_list);
 }
@@ -316,18 +306,9 @@ void MovePointsTool_MoveRotate::OnClickUp(CalChart::Coord pos)
     }
 }
 
-bool MovePointsTool_MoveRotate::IsDone() const
-{
-    return IsReadyForMoving();
-}
+auto MovePointsTool_MoveRotate::IsDone() const -> bool { return IsReadyForMoving(); }
 
-bool MovePointsTool_MoveRotate::IsReadyForMoving() const
-{
-    if (m_shape_list.size() > 1) {
-        return true;
-    }
-    return false;
-}
+auto MovePointsTool_MoveRotate::IsReadyForMoving() const -> bool { return m_shape_list.size() > 1; }
 
 void MovePointsTool_MoveShear::OnClickDown(CalChart::Coord pos)
 {
@@ -347,7 +328,7 @@ auto MovePointsTool_MoveShear::TransformPoints(MarcherToPosition const& select_l
         return select_list;
     }
     assert(m_shape_list.size() == 2);
-    auto start = dynamic_cast<CalChart::Shape_1point&>(*m_shape_list[0]).GetOrigin();
+    auto start = dynamic_cast<CalChart::Shape_1point const&>(*m_shape_list[0]).GetOrigin();
     auto* shape = (CalChart::Shape_2point const*)m_shape_list.back().get();
     auto c1 = shape->GetOrigin();
     auto c2 = shape->GetPoint();
@@ -359,10 +340,8 @@ auto MovePointsTool_MoveShear::TransformPoints(MarcherToPosition const& select_l
     }
     auto ang = -v1.Direction();
     auto [start_x, start_y] = CoordPair_cast<double>(start);
-    auto m = TranslationMatrix{ Vector<double>{ -start_x, -start_y, 0 } }
-        * ZRotationMatrix(-ang.getValue())
-        * YXShearMatrix(amount)
-        * ZRotationMatrix(ang.getValue())
+    auto m = TranslationMatrix{ Vector<double>{ -start_x, -start_y, 0 } } * ZRotationMatrix(-ang.getValue())
+        * YXShearMatrix(amount) * ZRotationMatrix(ang.getValue())
         * TranslationMatrix{ Vector<double>{ start_x, start_y, 0 } };
     return GetTransformedPoints(m, select_list);
 }
@@ -378,10 +357,7 @@ void MovePointsTool_MoveShear::OnClickUp(CalChart::Coord pos)
     }
 }
 
-bool MovePointsTool_MoveShear::IsDone() const
-{
-    return IsReadyForMoving();
-}
+bool MovePointsTool_MoveShear::IsDone() const { return IsReadyForMoving(); }
 
 bool MovePointsTool_MoveShear::IsReadyForMoving() const
 {
@@ -405,10 +381,8 @@ auto MovePointsTool_MoveReflect::TransformPoints(MarcherToPosition const& select
     auto [c1_x, c1_y] = CoordPair_cast<double>(c1);
     auto c2 = shape->GetPoint() - c1;
     auto ang = -c2.Direction();
-    auto m = TranslationMatrix{ Vector<double>{ -c1_x, -c1_y, 0 } }
-        * ZRotationMatrix(-ang.getValue())
-        * YReflectionMatrix<double>()
-        * ZRotationMatrix(ang.getValue())
+    auto m = TranslationMatrix{ Vector<double>{ -c1_x, -c1_y, 0 } } * ZRotationMatrix(-ang.getValue())
+        * YReflectionMatrix<double>() * ZRotationMatrix(ang.getValue())
         * TranslationMatrix{ Vector<double>{ c1_x, c1_y, 0 } };
     return GetTransformedPoints(m, select_list);
 }
@@ -446,8 +420,7 @@ auto MovePointsTool_MoveSize::TransformPoints(MarcherToPosition const& select_li
         } else {
             sy = 1;
         }
-        auto m = TranslationMatrix{ Vector<float>{ -c1_x, -c1_y, 0 } }
-            * ScaleMatrix{ Vector<float>{ sx, sy, 0 } }
+        auto m = TranslationMatrix{ Vector<float>{ -c1_x, -c1_y, 0 } } * ScaleMatrix{ Vector<float>{ sx, sy, 0 } }
             * TranslationMatrix{ Vector<float>{ c1_x, c1_y, 0 } };
         return GetTransformedPoints(m, select_list);
     }
@@ -465,15 +438,9 @@ void MovePointsTool_MoveSize::OnClickUp(CalChart::Coord pos)
     }
 }
 
-auto MovePointsTool_MoveSize::IsDone() const -> bool
-{
-    return IsReadyForMoving();
-}
+auto MovePointsTool_MoveSize::IsDone() const -> bool { return IsReadyForMoving(); }
 
-auto MovePointsTool_MoveSize::IsReadyForMoving() const -> bool
-{
-    return m_shape_list.size() > 1;
-}
+auto MovePointsTool_MoveSize::IsReadyForMoving() const -> bool { return m_shape_list.size() > 1; }
 
 void MovePointsTool_MoveGenius::OnClickDown(CalChart::Coord pos)
 {
@@ -499,40 +466,23 @@ auto MovePointsTool_MoveGenius::TransformPoints(MarcherToPosition const& select_
     auto [e2_x, e2_y] = CoordPair_cast<float>(v2->GetPoint());
     auto [s3_x, s3_y] = CoordPair_cast<float>(v3->GetOrigin());
     auto [e3_x, e3_y] = CoordPair_cast<float>(v3->GetPoint());
-    auto d = s1_x * s2_y
-        - s2_x * s1_y
-        + s3_x * s1_y
-        - s1_x * s3_y
-        + s2_x * s3_y
-        - s3_x * s2_y;
+    auto d = s1_x * s2_y - s2_x * s1_y + s3_x * s1_y - s1_x * s3_y + s2_x * s3_y - s3_x * s2_y;
     if (IS_ZERO(d)) {
         return {};
     }
-    auto A = Matrix{
-        Vector<float>{ e1_x, e2_x, 0, e3_x },
-        Vector<float>{ e1_y, e2_y, 0, e3_y },
-        Vector<float>{ 0, 0, 0, 0 },
-        Vector<float>{ 1, 1, 0, 1 }
-    };
-    auto Binv = Matrix{
-        Vector<float>{ s2_y - s3_y, s3_x - s2_x, 0, s2_x * s3_y - s3_x * s2_y },
-        Vector<float>{ s3_y - s1_y, s1_x - s3_x, 0, s3_x * s1_y - s1_x * s3_y },
-        Vector<float>{ 0, 0, 0, 0 },
-        Vector<float>{ s1_y - s2_y, s2_x - s1_x, 0, s1_x * s2_y - s2_x * s1_y }
-    };
+    auto A = Matrix{ Vector<float>{ e1_x, e2_x, 0, e3_x }, Vector<float>{ e1_y, e2_y, 0, e3_y },
+        Vector<float>{ 0, 0, 0, 0 }, Vector<float>{ 1, 1, 0, 1 } };
+    auto Binv = Matrix{ Vector<float>{ s2_y - s3_y, s3_x - s2_x, 0, s2_x * s3_y - s3_x * s2_y },
+        Vector<float>{ s3_y - s1_y, s1_x - s3_x, 0, s3_x * s1_y - s1_x * s3_y }, Vector<float>{ 0, 0, 0, 0 },
+        Vector<float>{ s1_y - s2_y, s2_x - s1_x, 0, s1_x * s2_y - s2_x * s1_y } };
     Binv /= d;
     Matrix m = Binv * A;
     return GetTransformedPoints(m, select_list);
 }
 
-void MovePointsTool_MoveGenius::OnClickUp(CalChart::Coord)
-{
-}
+void MovePointsTool_MoveGenius::OnClickUp(CalChart::Coord) { }
 
-bool MovePointsTool_MoveGenius::IsDone() const
-{
-    return IsReadyForMoving();
-}
+bool MovePointsTool_MoveGenius::IsDone() const { return IsReadyForMoving(); }
 
 bool MovePointsTool_MoveGenius::IsReadyForMoving() const
 {
@@ -579,18 +529,21 @@ auto MovePointsTool_ShapeEllipse::TransformPoints(MarcherToPosition const& selec
     const auto end = shape->GetPoint();
     const auto center = start + (end - start) / 2;
     const auto a = (end.x - start.x) / 2.0;
+    const auto sign_a = (a < 0) ? -1.0 : 1.0;
     const auto b = (end.y - start.y) / 2.0;
+    const auto sign_b = (b < 0) ? -1.0 : 1.0;
     MarcherToPosition result;
     auto amount = (2.0 * std::numbers::pi) / select_list.size();
     auto angle = -std::numbers::pi / 2.0;
+    angle *= sign_a;
+    amount *= sign_a * sign_b;
     auto ordered = get_ordered_selection(select_list);
     for (auto i : ordered) {
-        // should this have a snap to grid?
-        if ((angle > std::numbers::pi / 2.0) && (angle <= 3.0 * std::numbers::pi / 2.0)) {
-            result[i] = center + CalChart::Coord(-(a * b) / (sqrt(pow(b, 2) + pow(a, 2) * pow(tan(angle), 2))), -(a * b * tan(angle)) / (sqrt(pow(b, 2) + pow(a, 2) * pow(tan(angle), 2))));
-        } else {
-            result[i] = center + CalChart::Coord((a * b) / (sqrt(pow(b, 2) + pow(a, 2) * pow(tan(angle), 2))), (a * b * tan(angle)) / (sqrt(pow(b, 2) + pow(a, 2) * pow(tan(angle), 2))));
-        }
+        auto c = std::cos(angle);
+        auto s = std::sin(angle);
+        auto r = (a * b) / std::hypot(b * c, a * s); // distance from center at this angle
+
+        result[i] = center + CalChart::Coord(r * c, r * s);
         angle += amount;
     }
     return result;
@@ -609,21 +562,28 @@ auto MovePointsTool_ShapeRectangle::TransformPoints(MarcherToPosition const& sel
     const auto start = shape->GetOrigin();
     const auto end = shape->GetPoint();
     const auto a = (end.x - start.x);
+    const auto sign_a = (a < 0) ? -1.0 : 1.0;
+    const auto abs_a = std::abs(a);
     const auto b = (end.y - start.y);
-    const auto perimeter = a * 2.0 + b * 2.0;
+    const auto sign_b = (b < 0) ? -1.0 : 1.0;
+    const auto abs_b = std::abs(b);
+    const auto perimeter = abs_a * 2.0 + abs_b * 2.0;
     MarcherToPosition result;
     auto each_segment = perimeter / select_list.size();
     auto total_distance = 0.0;
     auto ordered = get_ordered_selection(select_list);
     for (auto i : ordered) {
-        if (total_distance < a) {
-            result[i] = start + CalChart::Coord(total_distance, 0);
-        } else if (total_distance < (a + b)) {
-            result[i] = start + CalChart::Coord(a, total_distance - a);
-        } else if (total_distance < (2.0 * a + b)) {
-            result[i] = start + CalChart::Coord(a - (total_distance - (a + b)), b);
+        if (total_distance < abs_a) {
+            result[i] = start + CalChart::Coord(sign_a * total_distance, 0);
+        } else if (total_distance < (abs_a + abs_b)) {
+            auto remaining = total_distance - (abs_a);
+            result[i] = start + CalChart::Coord(a, sign_b * remaining);
+        } else if (total_distance < (2.0 * abs_a + abs_b)) {
+            auto remaining = total_distance - (abs_a + abs_b);
+            result[i] = start + CalChart::Coord(sign_a * (abs_a - remaining), b);
         } else {
-            result[i] = start + CalChart::Coord(0, b - (total_distance - (2 * a + b)));
+            auto remaining = total_distance - (2 * abs_a + abs_b);
+            result[i] = start + CalChart::Coord(0, sign_b * (abs_b - remaining));
         }
         total_distance += each_segment;
     }
@@ -667,32 +627,37 @@ auto MovePointsTool_ShapeX::TransformPoints(MarcherToPosition const& select_list
     const auto start2 = CalChart::Coord(start1.x, end1.y);
     const auto end2 = CalChart::Coord(end1.x, start1.y);
     auto num_squares = (select_list.size() + 2) / 4;
-    auto iter = select_list.begin();
+    auto ordered = get_ordered_selection(select_list);
+    auto iter = ordered.begin();
 
     MarcherToPosition result;
     for (auto i = 0u; i < num_squares; ++i) {
-        result[iter->first] = start1 + (end1 - start1) / (2 * num_squares) * i;
+        result[*iter] = start1 + (end1 - start1) / (2 * num_squares) * i;
         iter++;
-        if (iter == select_list.end())
+        if (iter == ordered.end()) {
             break;
-        result[iter->first] = end2 - (end2 - start2) / (2 * num_squares) * i;
+        }
+        result[*iter] = end2 + (start2 - end2) / (2 * num_squares) * i;
         iter++;
-        if (iter == select_list.end())
+        if (iter == ordered.end()) {
             break;
-        result[iter->first] = start2 + (end2 - start2) / (2 * num_squares) * i;
+        }
+        result[*iter] = end1 + (start1 - end1) / (2 * num_squares) * i;
         iter++;
-        if (iter == select_list.end())
+        if (iter == ordered.end()) {
             break;
-        result[iter->first] = end1 - (end1 - start1) / (2 * num_squares) * i;
+        }
+        result[*iter] = start2 + (end2 - start2) / (2 * num_squares) * i;
         iter++;
-        if (iter == select_list.end())
+        if (iter == ordered.end()) {
             break;
+        }
     }
-    if (iter != select_list.end()) {
-        result[iter->first] = start1 + (end1 - start1) / 2;
+    if (iter != ordered.end()) {
+        result[*iter] = start1 + (end1 - start1) / 2;
         iter++;
     }
-    assert(iter == select_list.end());
+    assert(iter == ordered.end());
     return result;
 }
 
@@ -708,37 +673,43 @@ auto MovePointsTool_ShapeCross::TransformPoints(MarcherToPosition const& select_
     auto* shape = (CalChart::Shape_2point const*)m_shape_list.back().get();
     const auto o = shape->GetOrigin();
     const auto p = shape->GetPoint();
-    const auto start1 = CalChart::Coord(o.x, o.y + (p.y - o.y) / 2);
-    const auto end1 = CalChart::Coord(p.x, o.y + (p.y - o.y) / 2);
-    const auto start2 = CalChart::Coord(o.x + (p.x - o.x) / 2, o.y);
-    const auto end2 = CalChart::Coord(o.x + (p.x - o.x) / 2, p.y);
+    const auto start1 = CalChart::Coord(o.x + (p.x - o.x) / 2, o.y);
+    const auto end1 = CalChart::Coord(o.x + (p.x - o.x) / 2, p.y);
+    const auto start2 = CalChart::Coord(o.x, o.y + (p.y - o.y) / 2);
+    const auto end2 = CalChart::Coord(p.x, o.y + (p.y - o.y) / 2);
     auto num_squares = (select_list.size() + 2) / 4;
-    auto iter = select_list.begin();
+    auto ordered = get_ordered_selection(select_list);
+    auto iter = ordered.begin();
 
     MarcherToPosition result;
     for (auto i = 0u; i < num_squares; ++i) {
-        result[iter->first] = start1 + (end1 - start1) / (2 * num_squares) * i;
+        result[*iter] = start1 + (end1 - start1) / (2 * num_squares) * i;
         iter++;
-        if (iter == select_list.end())
+        if (iter == ordered.end()) {
             break;
-        result[iter->first] = end2 - (end2 - start2) / (2 * num_squares) * i;
+        }
+        result[*iter] = end2 + (start2 - end2) / (2 * num_squares) * i;
         iter++;
-        if (iter == select_list.end())
+        if (iter == ordered.end()) {
             break;
-        result[iter->first] = start2 + (end2 - start2) / (2 * num_squares) * i;
+        }
+        result[*iter] = end1 + (start1 - end1) / (2 * num_squares) * i;
         iter++;
-        if (iter == select_list.end())
+        if (iter == ordered.end()) {
             break;
-        result[iter->first] = end1 - (end1 - start1) / (2 * num_squares) * i;
+        }
+        result[*iter] = start2 + (end2 - start2) / (2 * num_squares) * i;
         iter++;
-        if (iter == select_list.end())
+        if (iter == ordered.end()) {
             break;
+        }
     }
-    if (iter != select_list.end()) {
-        result[iter->first] = start1 + (end1 - start1) / 2;
+    if (iter != ordered.end()) {
+        result[*iter] = start1 + (end1 - start1) / 2;
         iter++;
     }
-    assert(iter == select_list.end());
+    assert(iter == ordered.end());
     return result;
 }
-}
+
+} // namespace CalChart

@@ -4,6 +4,8 @@
 
 Bugs addressed in this release:
 
+* [#416](../../issues/416) rectangle path layout isn't quite right
+
 Other changes:
 
 * [#720](../../issues/720) Make sure ResetAll on defaults resets all of the configuration values
