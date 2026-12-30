@@ -202,7 +202,6 @@ std::unique_ptr<Show> Show::Create(ShowMode const& mode)
     auto show = std::unique_ptr<Show>(new Show{ mode });
     show->InsertSheet(Sheet(show->GetNumPoints(), "1"), 0);
     show->SetCurrentSheet(0);
-    show->mInfoLog.push_back(GetCreateInfo());
     return show;
 }
 
@@ -211,6 +210,7 @@ std::unique_ptr<Show> Show::Create(ShowMode const& mode,
 {
     auto show = Create(mode);
     show->SetNumPoints(labelsAndInstruments, columns, mode.FieldOffset());
+    show->mInfoLog.push_back(GetCreateInfo());
     return show;
 }
 

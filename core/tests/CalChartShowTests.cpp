@@ -96,8 +96,6 @@ TEST_CASE("RoundTripWithNumberLabelDescription", "CalChartShowTests")
     std::vector<std::byte> data;
     Append(data, Construct_block(INGL_SIZE, point_data));
     Append(data, Construct_block(INGL_LABL, std::vector<char>{ 'p', 'o', 'i', 'n', 't', '\0' }));
-    Append(data,
-        Construct_block(INGL_DESC, std::vector<char>{ 'd', 'e', 's', 'c', 'r', 'i', 'p', 't', 'i', 'o', 'n', '\0' }));
     std::vector<std::byte> curr_data;
     Append(curr_data, uint32_t{ 0 });
     Append(data, Construct_block(INGL_CURR, curr_data));
