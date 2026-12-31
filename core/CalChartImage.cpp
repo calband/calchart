@@ -22,6 +22,7 @@
 #include "CalChartImage.h"
 #include "CalChartFileFormat.h"
 #include "CalChartUtils.h"
+#include <nlohmann/json.hpp>
 #include <stdexcept>
 
 namespace CalChart {

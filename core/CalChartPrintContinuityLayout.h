@@ -21,8 +21,10 @@
    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "CalChartCoord.h"
 #include "CalChartCoroutine.h"
-#include "CalChartDrawCommand.h"
+#include "CalChartDrawCommandFwd.h"
+#include "CalChartDrawPrimatives.h"
 
 #include <coroutine>
 #include <iostream>

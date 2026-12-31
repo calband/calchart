@@ -30,7 +30,6 @@
 #include "CalChartDrawPrimatives.h"
 #include "CalChartImage.h"
 #include "CalChartSizes.h"
-#include <regex>
 #include <wx/brush.h>
 #include <wx/colour.h>
 #include <wx/font.h>

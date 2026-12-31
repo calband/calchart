@@ -24,7 +24,7 @@
 #include "CalChartConstants.h"
 #include "CalChartDrawPrimatives.h"
 #include <memory>
-#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 #include <wx/bmpcbox.h>
 #include <wx/spinctrl.h>
 #include <wx/wx.h>

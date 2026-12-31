@@ -51,7 +51,7 @@
 #include <istream>
 #include <map>
 #include <memory>
-#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 #include <ranges>
 #include <set>
 #include <string>
@@ -78,7 +78,8 @@ public:
     static auto Create(ShowMode const& mode,
         std::vector<std::pair<std::string, std::string>> const& labelsAndInstruments, unsigned columns)
         -> std::unique_ptr<Show>;
-    static auto Create(ShowMode const& mode, std::istream& stream, ShowSchemas const& showSchemas = {},
+    static auto Create(ShowMode const& mode, std::istream& stream) -> std::unique_ptr<Show>;
+    static auto Create(ShowMode const& mode, std::istream& stream, ShowSchemas const& showSchemas,
         ParseErrorHandlers const* correction = nullptr) -> std::unique_ptr<Show>;
     // static auto Create(ShowMode const& mode, nlohmann::json const& json, ShowSchemas const& showSchemas) ->
     // std::unique_ptr<Show>;

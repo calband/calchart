@@ -11,6 +11,7 @@
 #include "CalChartPrintShowToPS.hpp"
 #include "CalChartShow.h"
 #include <fstream>
+#include <nlohmann/json.hpp>
 #include <print>
 #include <ranges>
 

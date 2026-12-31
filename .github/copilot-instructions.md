@@ -31,7 +31,8 @@ Debugging notes
 Project conventions and patterns
 - Core vs UI separation: `src/core` contains logic, parser-generated sources, and the `calchart_core` static library. The `src` folder contains the wxWidgets GUI which uses the core library via `calchart_core` target.
 - Modern CMake: the project uses helper functions in `cmake/compiler.cmake` and `cmake/dependencies.cmake`; prefer using `SetupCompilerForTarget(...)` when adding targets and declare dependencies with `target_link_libraries`.
-- AddressSanitizer: enabled for Debug by default via `cmake/compiler.cmake` (option `ENABLE_ASAN`). Useful for memory bug detection.
+- AddressSanitizer: off by default to keep development builds fast; CI enables it for Debug builds. Turn it on locally with the `mac-debug-asan` preset or `-DENABLE_ASAN=ON` when chasing memory bugs.
+- Build speed: targets use precompiled headers (`ENABLE_PCH`, see `cmake/compiler.cmake`); configure with `-DENABLE_PCH=OFF` to check for missing includes. In headers, include `nlohmann/json_fwd.hpp` and `CalChartDrawCommandFwd.h` rather than the full headers, and define function bodies that use `std::visit`, `std::format`, `std::regex` or those full types in a `.cpp`.
 - JSON uses `nlohmann_json` (declared in `src/CMakeLists.txt` and linked into `calchart_core` and GUI).
 
 ## Bug Reporting Feature

@@ -24,9 +24,9 @@
 #include "CalChartAngles.h"
 #include "CalChartAnimationTypes.h"
 #include "CalChartCoord.h"
-#include "CalChartDrawCommand.h"
+#include "CalChartDrawCommandFwd.h"
 #include "CalChartTypes.h"
-#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 /**
  * Animate::Command
@@ -60,37 +60,6 @@ struct MarcherInfo {
     {
         return lhs.mPosition == rhs.mPosition && lhs.mFacingDirection.IsEqual(rhs.mFacingDirection) && lhs.mStepStyle == rhs.mStepStyle;
     };
-};
-
-template <typename Command>
-concept CommandT = requires(Command cmd, Beats beats) {
-    {
-        cmd.End()
-    } -> std::convertible_to<Coord>;
-    {
-        cmd.PositionAtBeat(beats)
-    } -> std::convertible_to<Coord>;
-    {
-        cmd.FacingDirectionAtBeat(beats)
-    } -> std::convertible_to<CalChart::Degree>;
-    {
-        cmd.MotionDirectionAtBeat(beats)
-    } -> std::convertible_to<CalChart::Degree>;
-    {
-        cmd.NumBeats()
-    } -> std::convertible_to<Beats>;
-    {
-        cmd.StepStyle()
-    } -> std::convertible_to<MarchingStyle>;
-    {
-        cmd.GenCC_DrawCommand()
-    } -> std::convertible_to<Draw::DrawCommand>;
-    {
-        cmd.toOnlineViewerJSON()
-    } -> std::convertible_to<nlohmann::json>;
-    {
-        cmd.WithBeats(beats)
-    } -> std::convertible_to<Command>;
 };
 
 class CommandStill {
@@ -235,56 +204,18 @@ private:
     CalChart::Degree mFace;
 };
 
-static_assert(CommandT<CommandStill>);
-static_assert(CommandT<CommandMove>);
-static_assert(CommandT<CommandRotate>);
-
 using Command = std::variant<CommandStill, CommandMove, CommandRotate>;
 
-inline auto End(Command const& cmd) -> Coord
-{
-    return std::visit([](auto arg) { return arg.End(); }, cmd);
-}
+auto End(Command const& cmd) -> Coord;
+auto PositionAtBeat(Command const& cmd, Beats beats) -> Coord;
+auto FacingDirectionAtBeat(Command const& cmd, Beats beats) -> CalChart::Degree;
+auto MotionDirectionAtBeat(Command const& cmd, Beats beats) -> CalChart::Degree;
+auto NumBeats(Command const& cmd) -> Beats;
+auto StepStyle(Command const& cmd) -> MarchingStyle;
+auto GenCC_DrawCommand(Command const& cmd) -> Draw::DrawCommand;
+auto toOnlineViewerJSON(Command const& cmd) -> nlohmann::json;
 
-inline auto PositionAtBeat(Command const& cmd, Beats beats) -> Coord
-{
-    return std::visit([beats](auto arg) { return arg.PositionAtBeat(beats); }, cmd);
-}
-
-inline auto FacingDirectionAtBeat(Command const& cmd, Beats beats) -> CalChart::Degree
-{
-    return std::visit([beats](auto arg) { return arg.FacingDirectionAtBeat(beats); }, cmd);
-}
-
-inline auto MotionDirectionAtBeat(Command const& cmd, Beats beats) -> CalChart::Degree
-{
-    return std::visit([beats](auto arg) { return arg.MotionDirectionAtBeat(beats); }, cmd);
-}
-
-inline auto NumBeats(Command const& cmd) -> Beats
-{
-    return std::visit([](auto arg) { return arg.NumBeats(); }, cmd);
-}
-
-inline auto StepStyle(Command const& cmd) -> MarchingStyle
-{
-    return std::visit([](auto arg) { return arg.StepStyle(); }, cmd);
-}
-
-inline auto GenCC_DrawCommand(Command const& cmd) -> Draw::DrawCommand
-{
-    return std::visit([](auto arg) { return arg.GenCC_DrawCommand(); }, cmd);
-}
-
-inline auto toOnlineViewerJSON(Command const& cmd) -> nlohmann::json
-{
-    return std::visit([](auto arg) { return arg.toOnlineViewerJSON(); }, cmd);
-}
-
-inline auto WithBeats(Command const& cmd, Beats beats) -> Command
-{
-    return std::visit([beats](auto arg) { return Command{ arg.WithBeats(beats) }; }, cmd);
-}
+auto WithBeats(Command const& cmd, Beats beats) -> Command;
 
 class Commands {
 public:

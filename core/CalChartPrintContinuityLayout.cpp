@@ -22,6 +22,7 @@
 
 #include "CalChartPrintContinuityLayout.h"
 #include "CalChartCoroutine.h"
+#include "CalChartDrawCommand.h"
 #include "CalChartPoint.h"
 #include "CalChartRanges.h"
 #include "CalChartUtils.h"

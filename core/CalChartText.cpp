@@ -23,6 +23,7 @@
 #include "CalChartText.h"
 #include "CalChartFileFormat.h"
 
+#include <nlohmann/json.hpp>
 #include <sstream>
 
 namespace CalChart {

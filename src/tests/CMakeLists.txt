@@ -14,6 +14,7 @@ add_executable(CalChartTests
 )
 
 SetupCompilerForTarget(CalChartTests)
+PrecompileWxHeaders(CalChartTests)
 
 target_include_directories(
   CalChartTests

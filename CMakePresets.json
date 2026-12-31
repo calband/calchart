@@ -55,7 +55,22 @@
                 "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
                 "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/vcpkg-triplets",
-                "VCPKG_TARGET_TRIPLET": "arm64-osx-asan"
+                "VCPKG_TARGET_TRIPLET": "arm64-osx-calchart",
+                "ENABLE_ASAN": "OFF"
+            }
+        },
+        {
+            "name": "mac-debug-asan",
+            "displayName": "Mac - Debug with AddressSanitizer",
+            "description": "Mac Debug build with Ninja and AddressSanitizer",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/mac-debug-asan",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+                "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/vcpkg-triplets",
+                "VCPKG_TARGET_TRIPLET": "arm64-osx-asan",
+                "ENABLE_ASAN": "ON"
             }
         }
     ],
@@ -87,6 +102,10 @@
         {
             "name": "mac-debug",
             "configurePreset": "mac-debug"
+        },
+        {
+            "name": "mac-debug-asan",
+            "configurePreset": "mac-debug-asan"
         }
     ]
 }

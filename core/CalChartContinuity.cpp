@@ -26,6 +26,7 @@
 #include "CalChartTypes.h"
 #include "parse.h"
 #include <cassert>
+#include <nlohmann/json.hpp>
 #include <sstream>
 
 // These are the "magic" global variables that are in contgram and contscan.

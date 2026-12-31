@@ -26,7 +26,7 @@
 #include "CalChartAnimationSheet.h"
 #include "CalChartAnimationTypes.h"
 #include "CalChartCoord.h"
-#include "CalChartDrawCommand.h"
+#include "CalChartDrawCommandFwd.h"
 
 #include <map>
 #include <vector>
@@ -100,7 +100,8 @@ public:
     // collection of position of each point, for debugging purposes
     [[nodiscard]] auto GetCurrentInfo(Beats whichBeat) const -> std::pair<std::string, std::vector<std::string>> { return mSheets.DebugAnimateInfoAtBeat(whichBeat); }
 
-    [[nodiscard]] auto GenPathToDraw(unsigned whichSheet, unsigned point, Coord::units endRadius) const { return mSheets.GeneratePathToDraw(whichSheet, point, endRadius); }
+    [[nodiscard]] auto GenPathToDraw(unsigned whichSheet, unsigned point, Coord::units endRadius) const
+        -> std::vector<CalChart::Draw::DrawCommand>;
 
     [[nodiscard]] auto ShowSheetToAnimSheetTranslate(unsigned showSheet) const { return mSheets.ShowSheetToAnimSheetTranslate(showSheet); }
     [[nodiscard]] auto GetBeatForShowSheet(unsigned showSheet) const { return GetTotalNumberBeatsUpTo(ShowSheetToAnimSheetTranslate(showSheet)); }
@@ -110,7 +111,7 @@ public:
      * @param pointsOverSheets All of the points in all of the sheets.
      * @return A JSON which could represent all the animations in a '.viewer' file.
      */
-    [[nodiscard]] auto toOnlineViewerJSON() const { return mSheets.toOnlineViewerJSON(); }
+    [[nodiscard]] auto toOnlineViewerJSON() const -> std::vector<std::vector<std::vector<nlohmann::json>>>;
 
     enum class ImageBeat {
         Standing,

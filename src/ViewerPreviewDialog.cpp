@@ -24,6 +24,7 @@
 #include "CalChartDoc.h"
 #include "ViewerPanel.h"
 
+#include <nlohmann/json.hpp>
 #include <wx/button.h>
 #include <wx/sizer.h>
 

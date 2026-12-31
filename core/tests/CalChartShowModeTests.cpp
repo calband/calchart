@@ -1,3 +1,4 @@
+#include "CalChartDrawCommand.h"
 #include "CalChartFileFormat.h"
 #include "CalChartShowMode.h"
 #include <catch2/catch_test_macros.hpp>

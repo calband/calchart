@@ -77,10 +77,7 @@ namespace CalChart {
 using ColorWidth_t = std::pair<CalChart::Color, int>;
 using ConfigurationType = std::variant<bool, int64_t, double, std::string, CalChart::Color>;
 
-inline auto operator<<(std::ostream& os, ConfigurationType const& type) -> std::ostream&
-{
-    return std::visit([&os](auto&& v) -> std::ostream& { return os << v; }, type);
-}
+auto operator<<(std::ostream& os, ConfigurationType const& type) -> std::ostream&;
 
 // Default is supplied to allow implementation to switch on type
 class ConfigurationDetails {

@@ -32,6 +32,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <nlohmann/json.hpp>
 #include <optional>
 
 // for serialization we need to pre-register all of the different types that can exist in the continuity AST.  Note:

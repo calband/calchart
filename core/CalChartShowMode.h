@@ -23,12 +23,12 @@
 
 #include "CalChartConstants.h"
 #include "CalChartCoord.h"
-#include "CalChartDrawCommand.h"
+#include "CalChartDrawCommandFwd.h"
 
 #include <array>
 #include <functional>
 #include <memory>
-#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 #include <string>
 #include <vector>
 

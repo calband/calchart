@@ -58,7 +58,10 @@ add_library(
   CircularLogBuffer.hpp
   CalChartDrawCommand.cpp
   CalChartDrawCommand.h
+  CalChartDrawCommandFwd.h
+  CalChartDrawPrimatives.cpp
   CalChartDrawPrimatives.h
+  CalChartFileFormat.cpp
   CalChartFileFormat.h
   CalChartImage.cpp
   CalChartImage.h

@@ -28,7 +28,8 @@
 #include "CalChartPoint.h"
 #include "CalChartRanges.h"
 
-#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
+#include <numeric>
 #include <ranges>
 #include <set>
 #include <string>
@@ -74,15 +75,10 @@ public:
         });
     }
     [[nodiscard]] auto CollisionAtBeat(MarcherIndex whichMarcher, Beats beat) const -> Coord::CollisionType;
-    [[nodiscard]] auto GeneratePathToDraw(MarcherIndex whichMarcher, Coord::units endRadius) const -> std::vector<Draw::DrawCommand>
-    {
-        return mCommands.at(whichMarcher).GeneratePathToDraw(endRadius);
-    }
+    [[nodiscard]] auto GeneratePathToDraw(MarcherIndex whichMarcher, Coord::units endRadius) const
+        -> std::vector<Draw::DrawCommand>;
 
-    [[nodiscard]] auto toOnlineViewerJSON(MarcherIndex whichMarcher) const -> std::vector<nlohmann::json>
-    {
-        return mCommands.at(whichMarcher).toOnlineViewerJSON();
-    }
+    [[nodiscard]] auto toOnlineViewerJSON(MarcherIndex whichMarcher) const -> std::vector<nlohmann::json>;
 
     [[nodiscard]] auto toOnlineViewerJSON() const -> std::vector<std::vector<nlohmann::json>>;
     [[nodiscard]] auto DebugAnimateInfoAtBeat(Beats beat, bool ignoreCollision) const -> std::vector<std::string>;
@@ -155,10 +151,8 @@ public:
         return result;
     }
 
-    [[nodiscard]] auto GeneratePathToDraw(int whichSheet, MarcherIndex whichMarcher, Coord::units endRadius) const -> std::vector<Draw::DrawCommand>
-    {
-        return mSheets.at(whichSheet).GeneratePathToDraw(whichMarcher, endRadius);
-    }
+    [[nodiscard]] auto GeneratePathToDraw(int whichSheet, MarcherIndex whichMarcher, Coord::units endRadius) const
+        -> std::vector<Draw::DrawCommand>;
 
     [[nodiscard]] auto toOnlineViewerJSON() const -> std::vector<std::vector<std::vector<nlohmann::json>>>;
 

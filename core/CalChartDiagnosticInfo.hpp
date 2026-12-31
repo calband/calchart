@@ -23,7 +23,7 @@
 
 #include "CircularLogBuffer.hpp"
 #include <map>
-#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 #include <optional>
 #include <string>
 #include <vector>

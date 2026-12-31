@@ -415,9 +415,7 @@ public:
     [[nodiscard]] auto GeneratePhantomPointsDrawCommands(CalChart::MarcherToPosition const& positions) const
         -> std::vector<CalChart::Draw::DrawCommand>;
     [[nodiscard]] auto GenerateFieldWithMarchersDrawCommands() const
-    {
-        return mShow->GenerateFieldWithMarchersDrawCommands(mConfig);
-    }
+        -> std::vector<std::vector<CalChart::Draw::DrawCommand>>;
 
     [[nodiscard]] auto AlreadyHasPrintContinuity() const { return mShow->AlreadyHasPrintContinuity(); }
 

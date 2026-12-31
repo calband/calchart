@@ -29,6 +29,7 @@
 #include <span>
 #include <sstream>
 #include <stdexcept>
+#include <string_view>
 #include <vector>
 
 #include "CalChartUtils.h"
@@ -411,6 +412,9 @@ namespace Parser {
     }
 }
 
+// Out of line so that each includer does not have to instantiate std::format for every check.
+[[noreturn]] void ThrowNotEnoughData(std::string_view what, std::size_t need, std::size_t have);
+
 class Reader {
 public:
     explicit Reader(std::span<std::byte const> data, uint32_t version = kVersion)
@@ -425,7 +429,7 @@ public:
     [[nodiscard]] auto first(std::size_t n) const -> Reader
     {
         if (size() < n) {
-            throw std::runtime_error(std::format("not enough data for first.  Need {}, currently have {}", n, size()));
+            ThrowNotEnoughData("first", n, size());
         }
         return Reader(data.first(n), version);
     }
@@ -523,8 +527,7 @@ private:
     void increment(std::size_t n)
     {
         if (data.size() < n) {
-            throw std::runtime_error(
-                std::format("not enough data for subspan.  Need {}, currently have {}", n, size()));
+            ThrowNotEnoughData("subspan", n, size());
         }
         data = data.subspan(n);
     }
@@ -536,8 +539,7 @@ private:
 template <> inline auto Reader::Peek<std::byte>() const -> std::byte
 {
     if (size() < sizeof(std::byte)) {
-        throw std::runtime_error(
-            std::format("not enough data for type.  Need {}, currently have {}", sizeof(std::byte), size()));
+        ThrowNotEnoughData("type", sizeof(std::byte), size());
     }
     return data[0];
 }
@@ -546,8 +548,7 @@ template <> inline auto Reader::Peek<char>() const -> char
 {
     using T = int8_t;
     if (size() < sizeof(T)) {
-        throw std::runtime_error(
-            std::format("not enough data for type.  Need {}, currently have {}", sizeof(T), size()));
+        ThrowNotEnoughData("type", sizeof(T), size());
     }
     auto result = T{};
     for (std::size_t i = 0; i < sizeof(result); ++i) {
@@ -560,8 +561,7 @@ template <> inline auto Reader::Peek<uint8_t>() const -> uint8_t
 {
     using T = uint8_t;
     if (size() < sizeof(T)) {
-        throw std::runtime_error(
-            std::format("not enough data for type.  Need {}, currently have {}", sizeof(T), size()));
+        ThrowNotEnoughData("type", sizeof(T), size());
     }
     auto result = T{};
     for (std::size_t i = 0; i < sizeof(result); ++i) {
@@ -574,8 +574,7 @@ template <> inline auto Reader::Peek<int16_t>() const -> int16_t
 {
     using T = int16_t;
     if (size() < sizeof(T)) {
-        throw std::runtime_error(
-            std::format("not enough data for type.  Need {}, currently have {}", sizeof(T), size()));
+        ThrowNotEnoughData("type", sizeof(T), size());
     }
     auto result = T{};
     for (std::size_t i = 0; i < sizeof(result); ++i) {
@@ -587,8 +586,7 @@ template <> inline auto Reader::Peek<uint16_t>() const -> uint16_t
 {
     using T = uint16_t;
     if (size() < sizeof(T)) {
-        throw std::runtime_error(
-            std::format("not enough data for type.  Need {}, currently have {}", sizeof(T), size()));
+        ThrowNotEnoughData("type", sizeof(T), size());
     }
     auto result = T{};
     for (std::size_t i = 0; i < sizeof(result); ++i) {
@@ -601,8 +599,7 @@ template <> inline auto Reader::Peek<uint32_t>() const -> uint32_t
 {
     using T = uint32_t;
     if (size() < sizeof(T)) {
-        throw std::runtime_error(
-            std::format("not enough data for type.  Need {}, currently have {}", sizeof(T), size()));
+        ThrowNotEnoughData("type", sizeof(T), size());
     }
     auto result = T{};
     for (std::size_t i = 0; i < sizeof(result); ++i) {
@@ -615,8 +612,7 @@ template <> inline auto Reader::Peek<int32_t>() const -> int32_t
 {
     using T = int32_t;
     if (size() < sizeof(T)) {
-        throw std::runtime_error(
-            std::format("not enough data for type.  Need {}, currently have {}", sizeof(T), size()));
+        ThrowNotEnoughData("type", sizeof(T), size());
     }
     auto result = T{};
     for (std::size_t i = 0; i < sizeof(result); ++i) {
@@ -628,8 +624,7 @@ template <> inline auto Reader::Peek<int32_t>() const -> int32_t
 template <> inline auto Reader::Peek<float>() const -> float
 {
     if (size() < sizeof(float)) {
-        throw std::runtime_error(
-            std::format("not enough data for float.  Need {}, currently have {}", sizeof(float), size()));
+        ThrowNotEnoughData("float", sizeof(float), size());
     }
     std::byte rawd[sizeof(float)];
     std::copy(data.begin(), data.begin() + sizeof(float), rawd);
@@ -643,8 +638,7 @@ template <> inline auto Reader::Get<std::string>() -> std::string
 {
     auto result = std::string(reinterpret_cast<char const*>(data.data()));
     if (size() < (result.size() + 1)) {
-        throw std::runtime_error(
-            std::format("not enough data for string.  Need {}, currently have {}", result.size() + 1, size()));
+        ThrowNotEnoughData("string", result.size() + 1, size());
     }
     increment(result.size() + 1); // +1 for the null terminator
     return SanitizeToUTF8(result);
@@ -653,7 +647,7 @@ template <> inline auto Reader::Get<std::string>() -> std::string
 template <typename T> inline auto Reader::GetVector() -> std::vector<T>
 {
     if (size() < 4) {
-        throw std::runtime_error(std::format("not enough data for vector size.  Need 4, currently have {}", size()));
+        ThrowNotEnoughData("vector size", 4, size());
     }
     auto size = Get<uint32_t>();
     auto result = std::vector<T>{};

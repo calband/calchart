@@ -29,7 +29,7 @@
 #include "CalChartUtils.h"
 #include <cstdint>
 #include <iostream>
-#include <regex>
+#include <limits>
 #include <string>
 #include <variant>
 
@@ -67,44 +67,12 @@ struct Color {
     friend auto operator==(Color const& lhs, Color const& rhs) -> bool = default;
 
     static auto FromString(std::string const& color) -> Color;
-    [[nodiscard]] auto ToString() const -> std::string
-    {
-        return std::visit(
-            CalChart::overloaded{
-                [](ColorRGB const& color) {
-                    return color.ToString();
-                },
-                [](auto&& color) {
-                    return color;
-                },
-            },
-            mColor);
-    }
+    [[nodiscard]] auto ToString() const -> std::string;
     // common colors
     static auto Black() { return FromString("BLACK"); }
 };
 
-inline auto operator<<(std::ostream& os, [[maybe_unused]] Color const& color) -> std::ostream&
-{
-    return std::visit(
-        [&os](auto&& v) -> std::ostream& {
-            return os << v;
-        },
-        color.mColor);
-}
-
-inline auto Color::FromString(std::string const& color) -> Color
-{
-    auto colorRegex = std::regex{ "\\{(\\d+),(\\d+),(\\d+),(\\d+)\\}" };
-    auto colorMatch = std::smatch{};
-    if (std::regex_match(color, colorMatch, colorRegex)) {
-        auto r = std::stoi(colorMatch[1]);
-        auto g = std::stoi(colorMatch[2]);
-        auto b = std::stoi(colorMatch[3]);
-        return Color(r, g, b);
-    }
-    return Color{ color };
-}
+auto operator<<(std::ostream& os, Color const& color) -> std::ostream&;
 
 struct Brush {
     Color color;

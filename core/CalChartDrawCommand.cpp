@@ -27,6 +27,189 @@
 
 namespace CalChart::Draw {
 
+auto operator==(OverrideFont const& lhs, OverrideFont const& rhs) -> bool
+{
+    return lhs.font == rhs.font && lhs.commands == rhs.commands;
+}
+auto operator==(OverrideTextForeground const& lhs, OverrideTextForeground const& rhs) -> bool
+{
+    return lhs.brushAndPen == rhs.brushAndPen && lhs.commands == rhs.commands;
+}
+auto operator==(OverrideBrush const& lhs, OverrideBrush const& rhs) -> bool
+{
+    return lhs.brush == rhs.brush && lhs.commands == rhs.commands;
+}
+auto operator==(OverridePen const& lhs, OverridePen const& rhs) -> bool
+{
+    return lhs.pen == rhs.pen && lhs.commands == rhs.commands;
+}
+auto operator==(OverrideBrushAndPen const& lhs, OverrideBrushAndPen const& rhs) -> bool
+{
+    return lhs.brushAndPen == rhs.brushAndPen && lhs.commands == rhs.commands;
+}
+
+auto operator==(VStack const& lhs, VStack const& rhs) -> bool
+{
+    return lhs.commands == rhs.commands && lhs.align == rhs.align;
+}
+auto operator==(HStack const& lhs, HStack const& rhs) -> bool
+{
+    return lhs.commands == rhs.commands && lhs.align == rhs.align;
+}
+auto operator==(ZStack const& lhs, ZStack const& rhs) -> bool
+{
+    return lhs.commands == rhs.commands && lhs.align == rhs.align;
+}
+
+#define IMPLEMENT_ADD_SUB_OPERATORS(WHICH)                                                                             \
+    auto operator+(WHICH const& lhs, Coord rhs)->WHICH                                                                 \
+    {                                                                                                                  \
+        return std::visit(                                                                                             \
+            overloaded{                                                                                                \
+                [rhs](auto arg) { return WHICH{ arg + rhs }; },                                                        \
+            },                                                                                                         \
+            lhs);                                                                                                      \
+    }                                                                                                                  \
+    auto operator+(Coord lhs, WHICH const& rhs)->WHICH                                                                 \
+    {                                                                                                                  \
+        return std::visit(                                                                                             \
+            overloaded{                                                                                                \
+                [lhs](auto arg) { return WHICH{ lhs + arg }; },                                                        \
+            },                                                                                                         \
+            rhs);                                                                                                      \
+    }                                                                                                                  \
+    auto operator-(WHICH const& lhs, Coord rhs)->WHICH                                                                 \
+    {                                                                                                                  \
+        return std::visit(                                                                                             \
+            overloaded{                                                                                                \
+                [rhs](auto arg) { return WHICH{ arg - rhs }; },                                                        \
+            },                                                                                                         \
+            lhs);                                                                                                      \
+    }                                                                                                                  \
+    auto operator-(Coord lhs, WHICH const& rhs)->WHICH                                                                 \
+    {                                                                                                                  \
+        return std::visit(                                                                                             \
+            overloaded{                                                                                                \
+                [lhs](auto arg) { return WHICH{ lhs - arg }; },                                                        \
+            },                                                                                                         \
+            rhs);                                                                                                      \
+    }
+
+IMPLEMENT_ADD_SUB_OPERATORS(DrawItems);
+IMPLEMENT_ADD_SUB_OPERATORS(DrawManipulators);
+IMPLEMENT_ADD_SUB_OPERATORS(DrawStack);
+IMPLEMENT_ADD_SUB_OPERATORS(DrawCommand);
+
+#undef IMPLEMENT_ADD_SUB_OPERATORS
+
+auto operator+(OverrideFont const& lhs, Coord rhs) -> OverrideFont
+{
+    return OverrideFont{ lhs.font, lhs.commands + rhs };
+}
+auto operator+(Coord lhs, OverrideFont const& rhs) -> OverrideFont
+{
+    return OverrideFont{ rhs.font, lhs + rhs.commands };
+}
+auto operator-(OverrideFont const& lhs, Coord rhs) -> OverrideFont
+{
+    return OverrideFont{ lhs.font, lhs.commands - rhs };
+}
+auto operator-(Coord lhs, OverrideFont const& rhs) -> OverrideFont
+{
+    return OverrideFont{ rhs.font, lhs - rhs.commands };
+}
+auto operator+(OverrideBrush const& lhs, Coord rhs) -> OverrideBrush
+{
+    return OverrideBrush{ lhs.brush, lhs.commands + rhs };
+}
+auto operator+(Coord lhs, OverrideBrush const& rhs) -> OverrideBrush
+{
+    return OverrideBrush{ rhs.brush, lhs + rhs.commands };
+}
+auto operator-(OverrideBrush const& lhs, Coord rhs) -> OverrideBrush
+{
+    return OverrideBrush{ lhs.brush, lhs.commands - rhs };
+}
+auto operator-(Coord lhs, OverrideBrush const& rhs) -> OverrideBrush
+{
+    return OverrideBrush{ rhs.brush, lhs - rhs.commands };
+}
+auto operator+(OverridePen const& lhs, Coord rhs) -> OverridePen { return OverridePen{ lhs.pen, lhs.commands + rhs }; }
+auto operator+(Coord lhs, OverridePen const& rhs) -> OverridePen { return OverridePen{ rhs.pen, lhs + rhs.commands }; }
+auto operator-(OverridePen const& lhs, Coord rhs) -> OverridePen { return OverridePen{ lhs.pen, lhs.commands - rhs }; }
+auto operator-(Coord lhs, OverridePen const& rhs) -> OverridePen { return OverridePen{ rhs.pen, lhs - rhs.commands }; }
+auto operator+(OverrideBrushAndPen const& lhs, Coord rhs) -> OverrideBrushAndPen
+{
+    return OverrideBrushAndPen{ lhs.brushAndPen, lhs.commands + rhs };
+}
+auto operator+(Coord lhs, OverrideBrushAndPen const& rhs) -> OverrideBrushAndPen
+{
+    return OverrideBrushAndPen{ rhs.brushAndPen, lhs + rhs.commands };
+}
+auto operator-(OverrideBrushAndPen const& lhs, Coord rhs) -> OverrideBrushAndPen
+{
+    return OverrideBrushAndPen{ lhs.brushAndPen, lhs.commands - rhs };
+}
+auto operator-(Coord lhs, OverrideBrushAndPen const& rhs) -> OverrideBrushAndPen
+{
+    return OverrideBrushAndPen{ rhs.brushAndPen, lhs - rhs.commands };
+}
+auto operator+(OverrideTextForeground const& lhs, Coord rhs) -> OverrideTextForeground
+{
+    return OverrideTextForeground{ lhs.brushAndPen, lhs.commands + rhs };
+}
+auto operator+(Coord lhs, OverrideTextForeground const& rhs) -> OverrideTextForeground
+{
+    return OverrideTextForeground{ rhs.brushAndPen, lhs + rhs.commands };
+}
+auto operator-(OverrideTextForeground const& lhs, Coord rhs) -> OverrideTextForeground
+{
+    return OverrideTextForeground{ lhs.brushAndPen, lhs.commands - rhs };
+}
+auto operator-(Coord lhs, OverrideTextForeground const& rhs) -> OverrideTextForeground
+{
+    return OverrideTextForeground{ rhs.brushAndPen, lhs - rhs.commands };
+}
+
+auto operator+(VStack const& lhs, Coord rhs) -> VStack { return VStack{ lhs.commands, lhs.align, lhs.offset + rhs }; }
+auto operator+(Coord lhs, VStack const& rhs) -> VStack { return VStack{ rhs.commands, rhs.align, lhs + rhs.offset }; }
+auto operator-(VStack const& lhs, Coord rhs) -> VStack { return VStack{ lhs.commands, lhs.align, lhs.offset - rhs }; }
+auto operator-(Coord lhs, VStack const& rhs) -> VStack { return VStack{ rhs.commands, rhs.align, lhs - rhs.offset }; }
+auto operator+(HStack const& lhs, Coord rhs) -> HStack { return HStack{ lhs.commands, lhs.align, lhs.offset + rhs }; }
+auto operator+(Coord lhs, HStack const& rhs) -> HStack { return HStack{ rhs.commands, rhs.align, lhs + rhs.offset }; }
+auto operator-(HStack const& lhs, Coord rhs) -> HStack { return HStack{ lhs.commands, lhs.align, lhs.offset - rhs }; }
+auto operator-(Coord lhs, HStack const& rhs) -> HStack { return HStack{ rhs.commands, rhs.align, lhs - rhs.offset }; }
+auto operator+(ZStack const& lhs, Coord rhs) -> ZStack { return ZStack{ lhs.commands, lhs.align, lhs.offset + rhs }; }
+auto operator+(Coord lhs, ZStack const& rhs) -> ZStack { return ZStack{ rhs.commands, rhs.align, lhs + rhs.offset }; }
+auto operator-(ZStack const& lhs, Coord rhs) -> ZStack { return ZStack{ lhs.commands, lhs.align, lhs.offset - rhs }; }
+auto operator-(Coord lhs, ZStack const& rhs) -> ZStack { return ZStack{ rhs.commands, rhs.align, lhs - rhs.offset }; }
+
+auto withFont(Font font, DrawCommand command) -> DrawCommand
+{
+    return withFont(font, std::vector<DrawCommand>{ std::move(command) });
+}
+auto withBrush(Brush brush, DrawCommand command) -> DrawCommand
+{
+    return withBrush(brush, std::vector<DrawCommand>{ std::move(command) });
+}
+auto withPen(Pen pen, DrawCommand command) -> DrawCommand
+{
+    return withPen(pen, std::vector<DrawCommand>{ std::move(command) });
+}
+auto withBrushAndPen(BrushAndPen brushAndPen, DrawCommand command) -> DrawCommand
+{
+    return withBrushAndPen(brushAndPen, std::vector<DrawCommand>{ std::move(command) });
+}
+auto withTextForeground(BrushAndPen brushAndPen, DrawCommand command) -> DrawCommand
+{
+    return withTextForeground(brushAndPen, std::vector<DrawCommand>{ std::move(command) });
+}
+
+auto toCenterText(std::string text) -> DrawCommand
+{
+    return Text{ {}, std::move(text), Text::TextAnchor::HorizontalCenter | Text::TextAnchor::Top };
+}
+
 namespace Field {
     // Construct commands for the field outline
     auto CreateOutline(Coord const& fieldsize) -> std::vector<DrawCommand>

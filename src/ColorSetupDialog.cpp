@@ -27,6 +27,7 @@
 
 #include <fstream>
 #include <iomanip>
+#include <nlohmann/json.hpp>
 #include <wx/colordlg.h>
 #include <wxUI/wxUI.hpp>
 
