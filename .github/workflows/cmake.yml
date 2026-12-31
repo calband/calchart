@@ -69,15 +69,9 @@ jobs:
         echo "hash=$BASELINE" >> $GITHUB_OUTPUT
       shell: bash
 
-    - name: Cache vcpkg
-      id: cache-vcpkg
-      uses: actions/cache@v4
-      with:
-        path: ${{github.workspace}}/vcpkg
-        key: vcpkg-install-${{ runner.os }}-${{ steps.vcpkg-baseline.outputs.hash }}
-
+    # The vcpkg checkout is deliberately not cached: cloning is quick, and the
+    # space is better used by the binary cache.
     - name: Setup vcpkg
-      if: steps.cache-vcpkg.outputs.cache-hit != 'true'
       run: |
         git clone https://github.com/microsoft/vcpkg.git "$GITHUB_WORKSPACE/vcpkg"
         cd "$GITHUB_WORKSPACE/vcpkg"
@@ -89,18 +83,21 @@ jobs:
         fi
       shell: bash
 
-    - name: Cache vcpkg binary cache
-      id: cache-vcpkg-archives
-      uses: actions/cache@v4
+    # vcpkg only reuses a binary if the compiler, tools, etc. match, and those
+    # change with runner image updates.  So the key ends in a hash of the cache
+    # contents (see the save step below), and we restore the newest one by prefix.
+    - name: Restore vcpkg binary cache
+      id: restore-vcpkg-archives
+      uses: actions/cache/restore@v4
       with:
         path: ${{github.workspace}}/vcpkg-cache
-        key: vcpkg-archives-v3-${{ runner.os }}-${{ runner.arch }}-${{ matrix.build_type }}-${{ matrix.config.deployment_target || 'default' }}-${{ hashFiles('vcpkg.json', 'vcpkg-triplets/**') }}-${{ steps.vcpkg-baseline.outputs.hash }}
+        key: vcpkg-archives-v3-${{ runner.os }}-${{ runner.arch }}-${{ matrix.build_type }}-${{ matrix.config.deployment_target || 'default' }}-${{ hashFiles('vcpkg.json', 'vcpkg-triplets/**') }}-${{ steps.vcpkg-baseline.outputs.hash }}-
         restore-keys: |
           vcpkg-archives-v3-${{ runner.os }}-${{ runner.arch }}-${{ matrix.build_type }}-
 
     - name: Vcpkg cache status
       run: |
-        echo "::notice::vcpkg binary cache restored: ${{ steps.cache-vcpkg-archives.outputs.cache-hit && 'HIT (exact)' || 'MISS (partial or none)' }}"
+        echo "::notice::vcpkg binary cache restored from: ${{ steps.restore-vcpkg-archives.outputs.cache-matched-key || 'nothing' }}"
         if [ -d "${{github.workspace}}/vcpkg-cache" ]; then
           PACKAGE_COUNT=$(find "${{github.workspace}}/vcpkg-cache" -type f -name "*.zip" 2>/dev/null | wc -l || echo 0)
           echo "::notice::vcpkg-cache contains $PACKAGE_COUNT package(s)"
@@ -161,6 +158,33 @@ jobs:
       env:
         VCPKG_BINARY_SOURCES: 'clear;files,${{github.workspace}}/vcpkg-cache,readwrite'
       run: cmake -B ${{github.workspace}}/build -DCMAKE_BUILD_TYPE=${{matrix.build_type}} -DCMAKE_TOOLCHAIN_FILE="${{github.workspace}}/vcpkg/scripts/buildsystems/vcpkg.cmake" -DCORE_WARNINGS_AS_ERRORS=ON -DENABLE_ASAN=ON
+
+    # Drop binaries that this configure did not use, so the cache does not grow
+    # with every tool change.  vcpkg names each zip after the package's Abi hash.
+    - name: Prune vcpkg binary cache
+      run: |
+        status=build/vcpkg_installed/vcpkg/status
+        used=$(sed -n 's/^Abi: \([0-9a-f]*\).*/\1/p' "$status")
+        [ -n "$used" ] || exit 0
+        find vcpkg-cache -type f -name '*.zip' | while read -r zip; do
+          grep -qx "$(basename "$zip" .zip)" <<< "$used" || rm "$zip"
+        done
+      shell: bash
+
+    # Save now, rather than at the end of the job, so that a later build or test
+    # failure (or a partly failed configure) does not discard the dependencies.
+    - name: Compute vcpkg binary cache key
+      id: vcpkg-archives-key
+      if: ${{ !cancelled() && hashFiles('vcpkg-cache/**/*.zip') != '' }}
+      run: echo "key=vcpkg-archives-v3-${{ runner.os }}-${{ runner.arch }}-${{ matrix.build_type }}-${{ matrix.config.deployment_target || 'default' }}-${{ hashFiles('vcpkg.json', 'vcpkg-triplets/**') }}-${{ steps.vcpkg-baseline.outputs.hash }}-${{ hashFiles('vcpkg-cache/**/*.zip') }}" >> "$GITHUB_OUTPUT"
+      shell: bash
+
+    - name: Save vcpkg binary cache
+      if: ${{ !cancelled() && steps.vcpkg-archives-key.outputs.key && steps.vcpkg-archives-key.outputs.key != steps.restore-vcpkg-archives.outputs.cache-matched-key }}
+      uses: actions/cache/save@v4
+      with:
+        path: ${{github.workspace}}/vcpkg-cache
+        key: ${{ steps.vcpkg-archives-key.outputs.key }}
 
     - name: Build
       run: cmake --build ${{github.workspace}}/build --config ${{matrix.build_type}}
