@@ -323,6 +323,9 @@ public:
     [[nodiscard]] auto GetMedia() const -> CalChart::FileData const& { return mShow->GetMedia(); }
     [[nodiscard]] auto GetMediaVersion() const -> uint64_t { return mShow->GetMediaVersion(); }
 
+    // info
+    [[nodiscard]] auto GetInfoLog() const { return mShow->GetInfoLog(); };
+
     void SetCurrentSheet(size_t n);
 
     // how to select points

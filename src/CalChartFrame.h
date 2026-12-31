@@ -137,6 +137,7 @@ public:
     void OnCmd_SymbolSelection(wxCommandEvent& event);
     void OnCmd_MarcherSelection(wxCommandEvent& event);
     void OnAdjustViews(size_t which);
+    void OnShowInformation();
     void OnSwapAnimation();
     void OnLaunchViewerPreview();
 

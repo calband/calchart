@@ -1594,8 +1594,11 @@
       "default": 1,
       "description": "Version of the CalChart show file format this document conforms to."
     },
-    "description": {
-      "type": "string"
+    "info_log": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     },
     "labels_and_instruments": {
       "type": "array",

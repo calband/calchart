@@ -255,12 +255,11 @@ CalChartFrame::CalChartFrame(wxDocument* doc, wxView* view, CalChart::Configurat
             wxUI::Separator{},
             wxUI::Item{ "Solve transition", "Solve the transition to the next sheet automatically",
                 [this] { OnSolveTransition(); } },
-            wxUI::Item{ "Edit Print Continuity...", "Edit Print continuity for this stuntsheet",
-                [this] { OnEditPrintContinuity(); } },
         }
             .withProxy(editMenu),
         wxUI::Menu{
             "&View",
+            wxUI::Item{ "Show Information", "Display show information", [this] { OnShowInformation(); } },
             wxUI::Item{ "View Animation\tCTRL-RETURN", "View Animation or Field", [this] { OnSwapAnimation(); } }
                 .withProxy(mViewSwapFieldAndAnimate),
             wxUI::Separator{},
@@ -722,12 +721,6 @@ void CalChartFrame::OnRelabel()
     }
 }
 
-void CalChartFrame::OnEditPrintContinuity()
-{
-    mAUIManager->GetPane("Print Continuity").Show(true);
-    mAUIManager->Update();
-}
-
 void CalChartFrame::OnSetSheetTitle()
 {
     if (GetShow()) {
@@ -1182,6 +1175,16 @@ void CalChartFrame::refreshInUse()
 void CalChartFrame::OnAdjustViews(size_t which)
 {
     ChangePaneVisibility(!mAUIManager->GetPane(mLookupSubWindows.at(which)).IsShown(), which);
+}
+
+void CalChartFrame::OnShowInformation()
+{
+    auto items = GetShow()->GetInfoLog();
+    std::string text;
+    for (const auto& s : items) {
+        text += s + '\n';
+    }
+    wxMessageBox(text, "CalChart Show Information", wxOK | wxICON_INFORMATION, this);
 }
 
 void CalChartFrame::OnSwapAnimation() { ChangeMainFieldVisibility(!mMainFieldVisible); }

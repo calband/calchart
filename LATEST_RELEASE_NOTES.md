@@ -8,5 +8,6 @@ Bugs addressed in this release:
 
 Other changes:
 
+* [#476](../../issues/476) We should have a comment field for saving metadata about the show, like what version used to create
 * [#720](../../issues/720) Make sure ResetAll on defaults resets all of the configuration values
 
