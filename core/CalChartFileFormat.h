@@ -239,6 +239,8 @@ constexpr auto INGL_VCNT = Make4CharWord('V', 'C', 'N', 'T');
 constexpr auto INGL_EVCT = Make4CharWord('E', 'V', 'C', 'T');
 constexpr auto INGL_PCNT = Make4CharWord('P', 'C', 'N', 'T');
 constexpr auto INGL_BACK = Make4CharWord('B', 'A', 'C', 'K');
+constexpr auto INGL_RBCK = Make4CharWord('R', 'B', 'C', 'K');
+constexpr auto INGL_IMGR = Make4CharWord('I', 'M', 'G', 'R');
 constexpr auto INGL_CURV = Make4CharWord('C', 'U', 'R', 'V');
 constexpr auto INGL_CASS = Make4CharWord('C', 'A', 'S', 'S');
 constexpr auto INGL_TMPO = Make4CharWord('T', 'M', 'P', 'O');
@@ -462,8 +464,10 @@ public:
 
     template <typename T> auto GetVector() -> std::vector<T>;
 
+    //    auto ParseOutLabels() -> std::unordered_map<uint32_t, Reader>
     auto ParseOutLabels() -> std::vector<std::tuple<uint32_t, Reader>>
     {
+        // std::unordered_map<uint32_t, Reader> result;
         std::vector<std::tuple<uint32_t, Reader>> result;
         while (size()) {
             auto length = size();
@@ -482,6 +486,7 @@ public:
             if ((end != INGL_END) || (end_name != name)) {
                 return result;
             }
+            // result.emplace(std::pair{ name, reader });
             result.emplace_back(name, reader);
         }
         return result;
