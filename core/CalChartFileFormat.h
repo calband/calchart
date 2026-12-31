@@ -311,32 +311,42 @@ namespace Parser {
         }
     }
 
+    // Append one byte at a time: GCC 14 in Release reports a false -Wstringop-overflow
+    // when it inlines a range insert of these small arrays.
     inline void Append(std::vector<std::byte>& d, uint32_t v)
     {
         std::array<std::byte, 4> rawd;
         details::put_big_long(rawd.data(), v);
-        d.insert(d.end(), std::begin(rawd), std::end(rawd));
+        for (auto byte : rawd) {
+            d.push_back(byte);
+        }
     }
 
     inline void Append(std::vector<std::byte>& d, int32_t v)
     {
         std::array<std::byte, 4> rawd;
         details::put_big_long(rawd.data(), v);
-        d.insert(d.end(), std::begin(rawd), std::end(rawd));
+        for (auto byte : rawd) {
+            d.push_back(byte);
+        }
     }
 
     inline void Append(std::vector<std::byte>& d, uint16_t v)
     {
         std::array<std::byte, 2> rawd;
         details::put_big_word(rawd.data(), v);
-        d.insert(d.end(), std::begin(rawd), std::end(rawd));
+        for (auto byte : rawd) {
+            d.push_back(byte);
+        }
     }
 
     inline void Append(std::vector<std::byte>& d, int16_t v)
     {
         std::array<std::byte, 2> rawd;
         details::put_big_word(rawd.data(), v);
-        d.insert(d.end(), std::begin(rawd), std::end(rawd));
+        for (auto byte : rawd) {
+            d.push_back(byte);
+        }
     }
 
     inline void Append(std::vector<std::byte>& d, uint8_t v) { d.push_back(static_cast<std::byte>(v)); }
