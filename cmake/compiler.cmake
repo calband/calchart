@@ -21,10 +21,30 @@ macro(SetupCompilerForTarget arg)
     target_compile_options(${arg} PRIVATE /MP)
   endif()
   set_target_properties(${arg} PROPERTIES CXX_STANDARD 23)
+  PrecompileStdHeaders(${arg})
 endmacro()
 
+option(ENABLE_PCH "Use precompiled headers" ON)
+
+# Only list large, rarely changing system or third-party headers here: editing
+# one rebuilds the whole target.
+function(PrecompileStdHeaders target)
+  if(ENABLE_PCH)
+    target_precompile_headers(${target} PRIVATE
+      <algorithm> <chrono> <filesystem> <format> <functional> <map> <memory> <optional>
+      <ranges> <set> <sstream> <string> <variant> <vector>)
+  endif()
+endfunction()
+
+function(PrecompileWxHeaders target)
+  if(ENABLE_PCH)
+    target_precompile_headers(${target} PRIVATE <wx/wx.h> <wx/docview.h> ${ARGN})
+  endif()
+endfunction()
+
 option(CORE_WARNINGS_AS_ERRORS "Treat warnings as errors in calchart_core" ON)
-option(ENABLE_ASAN "Enable AddressSanitizer in Debug" ON)
+# Off by default to keep development builds fast; CI turns it on for Debug builds.
+option(ENABLE_ASAN "Enable AddressSanitizer in Debug" OFF)
 if (CMAKE_BUILD_TYPE STREQUAL "Debug" AND ENABLE_ASAN)
     set(SANITIZER_FLAGS "-fsanitize=address")
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${SANITIZER_FLAGS}")

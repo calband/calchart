@@ -23,10 +23,12 @@
 #include "CalChartPoint.h"
 #include "CalChartConfiguration.h"
 #include "CalChartConstants.h"
+#include "CalChartDrawCommand.h"
 #include "CalChartFileFormat.h"
 
 #include <cassert>
 #include <cmath>
+#include <nlohmann/json.hpp>
 #include <sstream>
 #include <stdexcept>
 

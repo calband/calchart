@@ -21,11 +21,74 @@
 */
 
 #include "CalChartAnimationCommand.h"
+#include "CalChartDrawCommand.h"
 #include "CalChartRanges.h"
 #include "viewer_translate.h"
 #include <nlohmann/json.hpp>
 
 namespace CalChart::Animate {
+
+template <typename Command>
+concept CommandT = requires(Command cmd, Beats beats) {
+    { cmd.End() } -> std::convertible_to<Coord>;
+    { cmd.PositionAtBeat(beats) } -> std::convertible_to<Coord>;
+    { cmd.FacingDirectionAtBeat(beats) } -> std::convertible_to<CalChart::Degree>;
+    { cmd.MotionDirectionAtBeat(beats) } -> std::convertible_to<CalChart::Degree>;
+    { cmd.NumBeats() } -> std::convertible_to<Beats>;
+    { cmd.StepStyle() } -> std::convertible_to<MarchingStyle>;
+    { cmd.GenCC_DrawCommand() } -> std::convertible_to<Draw::DrawCommand>;
+    { cmd.toOnlineViewerJSON() } -> std::convertible_to<nlohmann::json>;
+    { cmd.WithBeats(beats) } -> std::convertible_to<Command>;
+};
+
+static_assert(CommandT<CommandStill>);
+static_assert(CommandT<CommandMove>);
+static_assert(CommandT<CommandRotate>);
+
+auto End(Command const& cmd) -> Coord
+{
+    return std::visit([](auto arg) { return arg.End(); }, cmd);
+}
+
+auto PositionAtBeat(Command const& cmd, Beats beats) -> Coord
+{
+    return std::visit([beats](auto arg) { return arg.PositionAtBeat(beats); }, cmd);
+}
+
+auto FacingDirectionAtBeat(Command const& cmd, Beats beats) -> CalChart::Degree
+{
+    return std::visit([beats](auto arg) { return arg.FacingDirectionAtBeat(beats); }, cmd);
+}
+
+auto MotionDirectionAtBeat(Command const& cmd, Beats beats) -> CalChart::Degree
+{
+    return std::visit([beats](auto arg) { return arg.MotionDirectionAtBeat(beats); }, cmd);
+}
+
+auto NumBeats(Command const& cmd) -> Beats
+{
+    return std::visit([](auto arg) { return arg.NumBeats(); }, cmd);
+}
+
+auto StepStyle(Command const& cmd) -> MarchingStyle
+{
+    return std::visit([](auto arg) { return arg.StepStyle(); }, cmd);
+}
+
+auto GenCC_DrawCommand(Command const& cmd) -> Draw::DrawCommand
+{
+    return std::visit([](auto arg) { return arg.GenCC_DrawCommand(); }, cmd);
+}
+
+auto WithBeats(Command const& cmd, Beats beats) -> Command
+{
+    return std::visit([beats](auto arg) { return Command{ arg.WithBeats(beats) }; }, cmd);
+}
+
+auto toOnlineViewerJSON(Command const& cmd) -> nlohmann::json
+{
+    return std::visit([](auto arg) { return arg.toOnlineViewerJSON(); }, cmd);
+}
 
 auto CommandStill::GenCC_DrawCommand() const -> Draw::DrawCommand
 {

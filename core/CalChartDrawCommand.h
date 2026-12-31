@@ -23,6 +23,7 @@
 
 #include "CalChartConstants.h"
 #include "CalChartCoord.h"
+#include "CalChartDrawCommandFwd.h"
 #include "CalChartDrawPrimatives.h"
 #include "CalChartImage.h"
 #include <algorithm>
@@ -65,54 +66,6 @@
 //
 // Stacks maintain a concept of an offset.  This is the amount to shift the all the following commands.
 namespace CalChart::Draw {
-// items
-struct Ignore;
-struct Line;
-struct Arc;
-struct Ellipse;
-struct Circle;
-struct Rectangle;
-struct Text;
-struct Image;
-struct Tab;
-using DrawItems = std::variant<
-    Ignore,
-    Line,
-    Arc,
-    Ellipse,
-    Circle,
-    Rectangle,
-    Text,
-    Image,
-    Tab>;
-
-// meta manipulators
-// This is the way that we specify the color/font for all the descent commands.
-struct OverrideFont;
-struct OverrideTextForeground;
-struct OverrideBrush;
-struct OverridePen;
-struct OverrideBrushAndPen;
-using DrawManipulators = std::variant<
-    OverrideFont,
-    OverrideTextForeground,
-    OverrideBrush,
-    OverridePen,
-    OverrideBrushAndPen>;
-
-// These are the way we can specify how to lay out images.
-struct VStack;
-struct HStack;
-struct ZStack;
-using DrawStack = std::variant<
-    VStack,
-    HStack,
-    ZStack>;
-
-using DrawCommand = std::variant<
-    Draw::DrawItems,
-    Draw::DrawManipulators,
-    Draw::DrawStack>;
 
 struct Ignore {
     friend auto operator==(Ignore const&, Ignore const&) -> bool = default;
@@ -355,55 +308,57 @@ inline auto operator+(Coord lhs, Image rhs) { return Image{ lhs + rhs.mStart, rh
 inline auto operator-(Image lhs, Coord rhs) { return Image{ lhs.mStart - rhs, lhs.mImage }; }
 inline auto operator-(Coord lhs, Image rhs) { return Image{ lhs - rhs.mStart, rhs.mImage }; }
 
+// The operators on the types that hold other DrawCommands are defined in CalChartDrawCommand.cpp.
+// Defining them here would instantiate the variant machinery in every file that includes this header.
 struct OverrideFont {
     Font font;
     std::vector<DrawCommand> commands{};
 };
-inline auto operator+(OverrideFont const& lhs, Coord rhs) -> OverrideFont;
-inline auto operator+(Coord lhs, OverrideFont const& rhs) -> OverrideFont;
-inline auto operator-(OverrideFont const& lhs, Coord rhs) -> OverrideFont;
-inline auto operator-(Coord lhs, OverrideFont const& rhs) -> OverrideFont;
-inline auto operator==(OverrideFont const& lhs, OverrideFont const& rhs) -> bool;
+auto operator+(OverrideFont const& lhs, Coord rhs) -> OverrideFont;
+auto operator+(Coord lhs, OverrideFont const& rhs) -> OverrideFont;
+auto operator-(OverrideFont const& lhs, Coord rhs) -> OverrideFont;
+auto operator-(Coord lhs, OverrideFont const& rhs) -> OverrideFont;
+auto operator==(OverrideFont const& lhs, OverrideFont const& rhs) -> bool;
 
 struct OverrideTextForeground {
     BrushAndPen brushAndPen;
     std::vector<DrawCommand> commands{};
 };
-inline auto operator+(OverrideTextForeground const& lhs, Coord rhs) -> OverrideTextForeground;
-inline auto operator+(Coord lhs, OverrideTextForeground const& rhs) -> OverrideTextForeground;
-inline auto operator-(OverrideTextForeground const& lhs, Coord rhs) -> OverrideTextForeground;
-inline auto operator-(Coord lhs, OverrideTextForeground const& rhs) -> OverrideTextForeground;
-inline auto operator==(OverrideTextForeground const& lhs, OverrideTextForeground const& rhs) -> bool;
+auto operator+(OverrideTextForeground const& lhs, Coord rhs) -> OverrideTextForeground;
+auto operator+(Coord lhs, OverrideTextForeground const& rhs) -> OverrideTextForeground;
+auto operator-(OverrideTextForeground const& lhs, Coord rhs) -> OverrideTextForeground;
+auto operator-(Coord lhs, OverrideTextForeground const& rhs) -> OverrideTextForeground;
+auto operator==(OverrideTextForeground const& lhs, OverrideTextForeground const& rhs) -> bool;
 
 struct OverrideBrush {
     Brush brush;
     std::vector<DrawCommand> commands{};
 };
-inline auto operator+(OverrideBrush const& lhs, Coord rhs) -> OverrideBrush;
-inline auto operator+(Coord lhs, OverrideBrush const& rhs) -> OverrideBrush;
-inline auto operator-(OverrideBrush const& lhs, Coord rhs) -> OverrideBrush;
-inline auto operator-(Coord lhs, OverrideBrush const& rhs) -> OverrideBrush;
-inline auto operator==(OverrideBrush const& lhs, OverrideBrush const& rhs) -> bool;
+auto operator+(OverrideBrush const& lhs, Coord rhs) -> OverrideBrush;
+auto operator+(Coord lhs, OverrideBrush const& rhs) -> OverrideBrush;
+auto operator-(OverrideBrush const& lhs, Coord rhs) -> OverrideBrush;
+auto operator-(Coord lhs, OverrideBrush const& rhs) -> OverrideBrush;
+auto operator==(OverrideBrush const& lhs, OverrideBrush const& rhs) -> bool;
 
 struct OverridePen {
     Pen pen;
     std::vector<DrawCommand> commands{};
 };
-inline auto operator+(OverridePen const& lhs, Coord rhs) -> OverridePen;
-inline auto operator+(Coord lhs, OverridePen const& rhs) -> OverridePen;
-inline auto operator-(OverridePen const& lhs, Coord rhs) -> OverridePen;
-inline auto operator-(Coord lhs, OverridePen const& rhs) -> OverridePen;
-inline auto operator==(OverridePen const& lhs, OverridePen const& rhs) -> bool;
+auto operator+(OverridePen const& lhs, Coord rhs) -> OverridePen;
+auto operator+(Coord lhs, OverridePen const& rhs) -> OverridePen;
+auto operator-(OverridePen const& lhs, Coord rhs) -> OverridePen;
+auto operator-(Coord lhs, OverridePen const& rhs) -> OverridePen;
+auto operator==(OverridePen const& lhs, OverridePen const& rhs) -> bool;
 
 struct OverrideBrushAndPen {
     BrushAndPen brushAndPen;
     std::vector<DrawCommand> commands{};
 };
-inline auto operator+(OverrideBrushAndPen const& lhs, Coord rhs) -> OverrideBrushAndPen;
-inline auto operator+(Coord lhs, OverrideBrushAndPen const& rhs) -> OverrideBrushAndPen;
-inline auto operator-(OverrideBrushAndPen const& lhs, Coord rhs) -> OverrideBrushAndPen;
-inline auto operator-(Coord lhs, OverrideBrushAndPen const& rhs) -> OverrideBrushAndPen;
-inline auto operator==(OverrideBrushAndPen const& lhs, OverrideBrushAndPen const& rhs) -> bool;
+auto operator+(OverrideBrushAndPen const& lhs, Coord rhs) -> OverrideBrushAndPen;
+auto operator+(Coord lhs, OverrideBrushAndPen const& rhs) -> OverrideBrushAndPen;
+auto operator-(OverrideBrushAndPen const& lhs, Coord rhs) -> OverrideBrushAndPen;
+auto operator-(Coord lhs, OverrideBrushAndPen const& rhs) -> OverrideBrushAndPen;
+auto operator==(OverrideBrushAndPen const& lhs, OverrideBrushAndPen const& rhs) -> bool;
 
 enum class StackAlign {
     Begin,
@@ -416,112 +371,46 @@ struct VStack {
     StackAlign align = StackAlign::Begin;
     Coord offset{};
 };
-inline auto operator+(VStack const& lhs, Coord rhs) -> VStack;
-inline auto operator+(Coord lhs, VStack const& rhs) -> VStack;
-inline auto operator-(VStack const& lhs, Coord rhs) -> VStack;
-inline auto operator-(Coord lhs, VStack const& rhs) -> VStack;
-inline auto operator==(VStack const& lhs, VStack const& rhs) -> bool;
+auto operator+(VStack const& lhs, Coord rhs) -> VStack;
+auto operator+(Coord lhs, VStack const& rhs) -> VStack;
+auto operator-(VStack const& lhs, Coord rhs) -> VStack;
+auto operator-(Coord lhs, VStack const& rhs) -> VStack;
+auto operator==(VStack const& lhs, VStack const& rhs) -> bool;
 
 struct HStack {
     std::vector<DrawCommand> commands{};
     StackAlign align = StackAlign::Begin;
     Coord offset{};
 };
-inline auto operator+(HStack const& lhs, Coord rhs) -> HStack;
-inline auto operator+(Coord lhs, HStack const& rhs) -> HStack;
-inline auto operator-(HStack const& lhs, Coord rhs) -> HStack;
-inline auto operator-(Coord lhs, HStack const& rhs) -> HStack;
-inline auto operator==(HStack const& lhs, HStack const& rhs) -> bool;
+auto operator+(HStack const& lhs, Coord rhs) -> HStack;
+auto operator+(Coord lhs, HStack const& rhs) -> HStack;
+auto operator-(HStack const& lhs, Coord rhs) -> HStack;
+auto operator-(Coord lhs, HStack const& rhs) -> HStack;
+auto operator==(HStack const& lhs, HStack const& rhs) -> bool;
 
 struct ZStack {
     std::vector<DrawCommand> commands{};
     StackAlign align = StackAlign::Begin;
     Coord offset{};
 };
-inline auto operator+(ZStack const& lhs, Coord rhs) -> ZStack;
-inline auto operator+(Coord lhs, ZStack const& rhs) -> ZStack;
-inline auto operator-(ZStack const& lhs, Coord rhs) -> ZStack;
-inline auto operator-(Coord lhs, ZStack const& rhs) -> ZStack;
-inline auto operator==(ZStack const& lhs, ZStack const& rhs) -> bool;
+auto operator+(ZStack const& lhs, Coord rhs) -> ZStack;
+auto operator+(Coord lhs, ZStack const& rhs) -> ZStack;
+auto operator-(ZStack const& lhs, Coord rhs) -> ZStack;
+auto operator-(Coord lhs, ZStack const& rhs) -> ZStack;
+auto operator==(ZStack const& lhs, ZStack const& rhs) -> bool;
 
-inline auto operator==(OverrideFont const& lhs, OverrideFont const& rhs) -> bool
-{
-    return lhs.font == rhs.font
-        && lhs.commands == rhs.commands;
-}
-inline auto operator==(OverrideTextForeground const& lhs, OverrideTextForeground const& rhs) -> bool
-{
-    return lhs.brushAndPen == rhs.brushAndPen
-        && lhs.commands == rhs.commands;
-}
-inline auto operator==(OverrideBrush const& lhs, OverrideBrush const& rhs) -> bool
-{
-    return lhs.brush == rhs.brush
-        && lhs.commands == rhs.commands;
-}
-inline auto operator==(OverridePen const& lhs, OverridePen const& rhs) -> bool
-{
-    return lhs.pen == rhs.pen
-        && lhs.commands == rhs.commands;
-}
-inline auto operator==(OverrideBrushAndPen const& lhs, OverrideBrushAndPen const& rhs) -> bool
-{
-    return lhs.brushAndPen == rhs.brushAndPen
-        && lhs.commands == rhs.commands;
-}
+#define DECLARE_ADD_SUB_OPERATORS(WHICH)                                                                               \
+    auto operator+(WHICH const& lhs, Coord rhs)->WHICH;                                                                \
+    auto operator+(Coord lhs, WHICH const& rhs)->WHICH;                                                                \
+    auto operator-(WHICH const& lhs, Coord rhs)->WHICH;                                                                \
+    auto operator-(Coord lhs, WHICH const& rhs)->WHICH
 
-inline auto operator==(VStack const& lhs, VStack const& rhs) -> bool
-{
-    return lhs.commands == rhs.commands
-        && lhs.align == rhs.align;
-}
-inline auto operator==(HStack const& lhs, HStack const& rhs) -> bool
-{
-    return lhs.commands == rhs.commands
-        && lhs.align == rhs.align;
-}
-inline auto operator==(ZStack const& lhs, ZStack const& rhs) -> bool
-{
-    return lhs.commands == rhs.commands
-        && lhs.align == rhs.align;
-}
+DECLARE_ADD_SUB_OPERATORS(DrawItems);
+DECLARE_ADD_SUB_OPERATORS(DrawManipulators);
+DECLARE_ADD_SUB_OPERATORS(DrawStack);
+DECLARE_ADD_SUB_OPERATORS(DrawCommand);
 
-#define IMPLEMENT_ADD_SUB_OPERATORS(WHICH)                                    \
-    inline auto operator+(WHICH const& lhs, Coord rhs) -> WHICH               \
-    {                                                                         \
-        return std::visit(overloaded{                                         \
-                              [rhs](auto arg) { return WHICH{ arg + rhs }; }, \
-                          },                                                  \
-            lhs);                                                             \
-    }                                                                         \
-    inline auto operator+(Coord lhs, WHICH const& rhs) -> WHICH               \
-    {                                                                         \
-        return std::visit(overloaded{                                         \
-                              [lhs](auto arg) { return WHICH{ lhs + arg }; }, \
-                          },                                                  \
-            rhs);                                                             \
-    }                                                                         \
-    inline auto operator-(WHICH const& lhs, Coord rhs) -> WHICH               \
-    {                                                                         \
-        return std::visit(overloaded{                                         \
-                              [rhs](auto arg) { return WHICH{ arg - rhs }; }, \
-                          },                                                  \
-            lhs);                                                             \
-    }                                                                         \
-    inline auto operator-(Coord lhs, WHICH const& rhs) -> WHICH               \
-    {                                                                         \
-        return std::visit(overloaded{                                         \
-                              [lhs](auto arg) { return WHICH{ lhs - arg }; }, \
-                          },                                                  \
-            rhs);                                                             \
-    }
-
-IMPLEMENT_ADD_SUB_OPERATORS(DrawItems);
-IMPLEMENT_ADD_SUB_OPERATORS(DrawManipulators);
-IMPLEMENT_ADD_SUB_OPERATORS(DrawStack);
-IMPLEMENT_ADD_SUB_OPERATORS(DrawCommand);
-
-#undef IMPLEMENT_ADD_SUB_OPERATORS
+#undef DECLARE_ADD_SUB_OPERATORS
 
 // Type acts as a tag to find the correct operator+ overload
 template <std::ranges::range Range>
@@ -572,27 +461,6 @@ inline auto toDrawCommands(Range&& range) -> std::vector<DrawCommand>
     return result;
 }
 
-inline auto operator+(OverrideFont const& lhs, Coord rhs) -> OverrideFont { return OverrideFont{ lhs.font, lhs.commands + rhs }; }
-inline auto operator+(Coord lhs, OverrideFont const& rhs) -> OverrideFont { return OverrideFont{ rhs.font, lhs + rhs.commands }; }
-inline auto operator-(OverrideFont const& lhs, Coord rhs) -> OverrideFont { return OverrideFont{ lhs.font, lhs.commands - rhs }; }
-inline auto operator-(Coord lhs, OverrideFont const& rhs) -> OverrideFont { return OverrideFont{ rhs.font, lhs - rhs.commands }; }
-inline auto operator+(OverrideBrush const& lhs, Coord rhs) -> OverrideBrush { return OverrideBrush{ lhs.brush, lhs.commands + rhs }; }
-inline auto operator+(Coord lhs, OverrideBrush const& rhs) -> OverrideBrush { return OverrideBrush{ rhs.brush, lhs + rhs.commands }; }
-inline auto operator-(OverrideBrush const& lhs, Coord rhs) -> OverrideBrush { return OverrideBrush{ lhs.brush, lhs.commands - rhs }; }
-inline auto operator-(Coord lhs, OverrideBrush const& rhs) -> OverrideBrush { return OverrideBrush{ rhs.brush, lhs - rhs.commands }; }
-inline auto operator+(OverridePen const& lhs, Coord rhs) -> OverridePen { return OverridePen{ lhs.pen, lhs.commands + rhs }; }
-inline auto operator+(Coord lhs, OverridePen const& rhs) -> OverridePen { return OverridePen{ rhs.pen, lhs + rhs.commands }; }
-inline auto operator-(OverridePen const& lhs, Coord rhs) -> OverridePen { return OverridePen{ lhs.pen, lhs.commands - rhs }; }
-inline auto operator-(Coord lhs, OverridePen const& rhs) -> OverridePen { return OverridePen{ rhs.pen, lhs - rhs.commands }; }
-inline auto operator+(OverrideBrushAndPen const& lhs, Coord rhs) -> OverrideBrushAndPen { return OverrideBrushAndPen{ lhs.brushAndPen, lhs.commands + rhs }; }
-inline auto operator+(Coord lhs, OverrideBrushAndPen const& rhs) -> OverrideBrushAndPen { return OverrideBrushAndPen{ rhs.brushAndPen, lhs + rhs.commands }; }
-inline auto operator-(OverrideBrushAndPen const& lhs, Coord rhs) -> OverrideBrushAndPen { return OverrideBrushAndPen{ lhs.brushAndPen, lhs.commands - rhs }; }
-inline auto operator-(Coord lhs, OverrideBrushAndPen const& rhs) -> OverrideBrushAndPen { return OverrideBrushAndPen{ rhs.brushAndPen, lhs - rhs.commands }; }
-inline auto operator+(OverrideTextForeground const& lhs, Coord rhs) -> OverrideTextForeground { return OverrideTextForeground{ lhs.brushAndPen, lhs.commands + rhs }; }
-inline auto operator+(Coord lhs, OverrideTextForeground const& rhs) -> OverrideTextForeground { return OverrideTextForeground{ rhs.brushAndPen, lhs + rhs.commands }; }
-inline auto operator-(OverrideTextForeground const& lhs, Coord rhs) -> OverrideTextForeground { return OverrideTextForeground{ lhs.brushAndPen, lhs.commands - rhs }; }
-inline auto operator-(Coord lhs, OverrideTextForeground const& rhs) -> OverrideTextForeground { return OverrideTextForeground{ rhs.brushAndPen, lhs - rhs.commands }; }
-
 // how do we create draw hierarchies.  With DrawCommand.
 template <std::ranges::range Range>
     requires std::convertible_to<std::ranges::range_value_t<Range>, DrawCommand>
@@ -600,7 +468,7 @@ inline auto withFont(Font font, Range&& commands) -> DrawCommand
 {
     return OverrideFont{ font, toDrawCommands(commands) };
 }
-inline auto withFont(Font font, DrawCommand command) { return withFont(font, std::vector<DrawCommand>{ std::move(command) }); }
+auto withFont(Font font, DrawCommand command) -> DrawCommand;
 
 template <std::ranges::range Range>
     requires std::convertible_to<std::ranges::range_value_t<Range>, DrawCommand>
@@ -608,7 +476,7 @@ inline auto withBrush(Brush brush, Range&& commands) -> DrawCommand
 {
     return OverrideBrush{ brush, toDrawCommands(commands) };
 }
-inline auto withBrush(Brush brush, DrawCommand command) { return withBrush(brush, std::vector<DrawCommand>{ std::move(command) }); }
+auto withBrush(Brush brush, DrawCommand command) -> DrawCommand;
 
 template <std::ranges::range Range>
     requires std::convertible_to<std::ranges::range_value_t<Range>, DrawCommand>
@@ -616,7 +484,7 @@ inline auto withPen(Pen pen, Range&& commands) -> DrawCommand
 {
     return OverridePen{ pen, toDrawCommands(commands) };
 }
-inline auto withPen(Pen pen, DrawCommand command) { return withPen(pen, std::vector<DrawCommand>{ std::move(command) }); }
+auto withPen(Pen pen, DrawCommand command) -> DrawCommand;
 
 template <std::ranges::range Range>
     requires std::convertible_to<std::ranges::range_value_t<Range>, DrawCommand>
@@ -624,7 +492,7 @@ inline auto withBrushAndPen(BrushAndPen brushAndPen, Range&& commands) -> DrawCo
 {
     return OverrideBrushAndPen{ brushAndPen, toDrawCommands(commands) };
 }
-inline auto withBrushAndPen(BrushAndPen brushAndPen, DrawCommand command) { return withBrushAndPen(brushAndPen, std::vector<DrawCommand>{ std::move(command) }); }
+auto withBrushAndPen(BrushAndPen brushAndPen, DrawCommand command) -> DrawCommand;
 
 template <std::ranges::range Range>
     requires std::convertible_to<std::ranges::range_value_t<Range>, DrawCommand>
@@ -632,62 +500,10 @@ inline auto withTextForeground(BrushAndPen brushAndPen, Range&& commands) -> Dra
 {
     return OverrideTextForeground{ brushAndPen, toDrawCommands(commands) };
 }
-inline auto withTextForeground(BrushAndPen brushAndPen, DrawCommand command) { return withTextForeground(brushAndPen, std::vector<DrawCommand>{ std::move(command) }); }
-
-inline auto operator+(VStack const& lhs, Coord rhs) -> VStack
-{
-    return VStack{ lhs.commands, lhs.align, lhs.offset + rhs };
-}
-inline auto operator+(Coord lhs, VStack const& rhs) -> VStack
-{
-    return VStack{ rhs.commands, rhs.align, lhs + rhs.offset };
-}
-inline auto operator-(VStack const& lhs, Coord rhs) -> VStack
-{
-    return VStack{ lhs.commands, lhs.align, lhs.offset - rhs };
-}
-inline auto operator-(Coord lhs, VStack const& rhs) -> VStack
-{
-    return VStack{ rhs.commands, rhs.align, lhs - rhs.offset };
-}
-inline auto operator+(HStack const& lhs, Coord rhs) -> HStack
-{
-    return HStack{ lhs.commands, lhs.align, lhs.offset + rhs };
-}
-inline auto operator+(Coord lhs, HStack const& rhs) -> HStack
-{
-    return HStack{ rhs.commands, rhs.align, lhs + rhs.offset };
-}
-inline auto operator-(HStack const& lhs, Coord rhs) -> HStack
-{
-    return HStack{ lhs.commands, lhs.align, lhs.offset - rhs };
-}
-inline auto operator-(Coord lhs, HStack const& rhs) -> HStack
-{
-    return HStack{ rhs.commands, rhs.align, lhs - rhs.offset };
-}
-inline auto operator+(ZStack const& lhs, Coord rhs) -> ZStack
-{
-    return ZStack{ lhs.commands, lhs.align, lhs.offset + rhs };
-}
-inline auto operator+(Coord lhs, ZStack const& rhs) -> ZStack
-{
-    return ZStack{ rhs.commands, rhs.align, lhs + rhs.offset };
-}
-inline auto operator-(ZStack const& lhs, Coord rhs) -> ZStack
-{
-    return ZStack{ lhs.commands, lhs.align, lhs.offset - rhs };
-}
-inline auto operator-(Coord lhs, ZStack const& rhs) -> ZStack
-{
-    return ZStack{ rhs.commands, rhs.align, lhs - rhs.offset };
-}
+auto withTextForeground(BrushAndPen brushAndPen, DrawCommand command) -> DrawCommand;
 
 // draw text centered around x (though still at y down)
-inline auto toCenterText(std::string text) -> DrawCommand
-{
-    return Text{ {}, std::move(text), Text::TextAnchor::HorizontalCenter | Text::TextAnchor::Top };
-}
+auto toCenterText(std::string text) -> DrawCommand;
 
 }
 

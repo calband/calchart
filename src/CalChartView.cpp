@@ -116,6 +116,12 @@ void CalChartView::OnDraw(wxDC* dc)
     wxCalChart::Draw::DrawCommandList(*dc, mShow->GenerateCurrentSheetPointsDrawCommands());
 }
 
+auto CalChartView::GenerateFieldWithMarchersDrawCommands() const
+    -> std::vector<std::vector<CalChart::Draw::DrawCommand>>
+{
+    return mShow->GenerateFieldWithMarchersDrawCommands();
+}
+
 auto CalChartView::GeneratePhantomPointsDrawCommands(CalChart::MarcherToPosition const& positions) const
     -> std::vector<CalChart::Draw::DrawCommand>
 {

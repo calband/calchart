@@ -31,6 +31,7 @@
 // part of the code.
 
 #include "CalChartCoord.h"
+#include "CalChartDrawCommand.h"
 #include "CalChartShow.h"
 #include <map>
 #include <ranges>

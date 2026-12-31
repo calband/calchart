@@ -30,8 +30,8 @@
  */
 
 #include "CalChartCoord.h"
-#include "CalChartDrawCommand.h"
-#include <nlohmann/json.hpp>
+#include "CalChartDrawCommandFwd.h"
+#include <nlohmann/json_fwd.hpp>
 #include <numeric>
 #include <optional>
 #include <vector>

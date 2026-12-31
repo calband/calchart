@@ -24,6 +24,7 @@
 
 #include "CalChartSheet.h"
 #include "CalChartConfiguration.h"
+#include "CalChartDrawCommand.h"
 #include "CalChartFileFormat.h"
 #include "CalChartImage.h"
 #include "CalChartRanges.h"
@@ -37,6 +38,7 @@
 #include <functional>
 #include <iostream>
 #include <map>
+#include <nlohmann/json.hpp>
 #include <sstream>
 
 namespace {

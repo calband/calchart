@@ -34,13 +34,13 @@
 
 #include "CalChartConstants.h"
 #include "CalChartCoord.h"
-#include "CalChartDrawCommand.h"
+#include "CalChartDrawCommandFwd.h"
 #include "CalChartFileFormat.h"
 #include "CalChartTypes.h"
 
 #include <array>
 #include <bitset>
-#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 #include <vector>
 
 namespace CalChart {

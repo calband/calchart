@@ -39,7 +39,7 @@
  */
 
 #include "CalChartCoord.h"
-#include "CalChartDrawCommand.h"
+#include "CalChartDrawCommandFwd.h"
 #include "CalChartShapes.h"
 #include "CalChartTypes.h"
 

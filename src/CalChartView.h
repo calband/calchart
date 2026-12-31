@@ -187,9 +187,7 @@ public:
     [[nodiscard]] auto GeneratePhantomPointsDrawCommands(CalChart::MarcherToPosition const& positions) const
         -> std::vector<CalChart::Draw::DrawCommand>;
     [[nodiscard]] auto GenerateFieldWithMarchersDrawCommands() const
-    {
-        return mShow->GenerateFieldWithMarchersDrawCommands();
-    }
+        -> std::vector<std::vector<CalChart::Draw::DrawCommand>>;
     [[nodiscard]] auto GenerateAnimationDrawCommands(CalChart::Beats whichBeat, bool drawCollisionWarning,
         std::optional<bool> onBeat, CalChart::Animation::AngleStepToImageFunction imageFunction) const
         -> std::vector<CalChart::Draw::DrawCommand>;

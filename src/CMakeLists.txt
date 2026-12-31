@@ -229,6 +229,7 @@ if(NOT WIN32)
 endif()
 
 SetupCompilerForTarget(CalChart)
+PrecompileWxHeaders(CalChart <wxUI/wxUI.hpp>)
 
 target_include_directories(
   CalChart

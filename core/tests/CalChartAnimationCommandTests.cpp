@@ -1,6 +1,8 @@
 #include "CalChartAnimationCommand.h"
+#include "CalChartDrawCommand.h"
 #include <catch2/catch_test_macros.hpp>
 #include <map>
+#include <nlohmann/json.hpp>
 
 // NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers, cppcoreguidelines-avoid-do-while, readability-magic-numbers, readability-function-cognitive-complexity)
 

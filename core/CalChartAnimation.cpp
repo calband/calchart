@@ -24,10 +24,12 @@
 #include "CalChartAnimationCompile.h"
 #include "CalChartAnimationSheet.h"
 #include "CalChartConfiguration.h"
+#include "CalChartDrawCommand.h"
 #include "CalChartMeasure.h"
 #include "CalChartRanges.h"
 #include "CalChartSheet.h"
 #include "CalChartShow.h"
+#include <nlohmann/json.hpp>
 #include <optional>
 #include <ranges>
 
@@ -143,6 +145,17 @@ namespace CalChart {
 Animation::Animation(const Show& show)
     : mSheets{ Animate::AnimateShow(show) }
 {
+}
+
+auto Animation::GenPathToDraw(unsigned whichSheet, unsigned point, Coord::units endRadius) const
+    -> std::vector<CalChart::Draw::DrawCommand>
+{
+    return mSheets.GeneratePathToDraw(whichSheet, point, endRadius);
+}
+
+auto Animation::toOnlineViewerJSON() const -> std::vector<std::vector<std::vector<nlohmann::json>>>
+{
+    return mSheets.toOnlineViewerJSON();
 }
 
 auto Animation::GetBoundingBox(Beats whichBeat) const -> std::pair<CalChart::Coord, CalChart::Coord>

@@ -27,6 +27,7 @@
 #include "CalChartConstants.h"
 #include "CalChartContinuity.h"
 #include "CalChartDocCommand.h"
+#include "CalChartDrawCommand.h"
 #include "CalChartPoint.h"
 #include "CalChartPrintShowToPS.hpp"
 #include "CalChartShapes.h"
@@ -44,6 +45,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <nlohmann/json.hpp>
 #include <regex>
 #include <wx/dir.h>
 #include <wx/filename.h>
@@ -637,6 +639,11 @@ auto CalChartDoc::GeneratePhantomPointsDrawCommands(CalChart::MarcherToPosition 
     -> std::vector<CalChart::Draw::DrawCommand>
 {
     return mShow->GeneratePhantomPointsDrawCommands(mConfig, positions);
+}
+
+auto CalChartDoc::GenerateFieldWithMarchersDrawCommands() const -> std::vector<std::vector<CalChart::Draw::DrawCommand>>
+{
+    return mShow->GenerateFieldWithMarchersDrawCommands(mConfig);
 }
 
 auto CalChartDoc::GeneratePathsDrawCommands() const -> std::vector<CalChart::Draw::DrawCommand>

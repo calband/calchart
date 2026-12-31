@@ -24,6 +24,12 @@
 #include "CalChartShowMode.h"
 
 namespace CalChart {
+
+auto operator<<(std::ostream& os, ConfigurationType const& type) -> std::ostream&
+{
+    return std::visit([&os](auto&& v) -> std::ostream& { return os << v; }, type);
+}
+
 // the layer cake that is the architecture:
 // Get/Set/ClearConfigDetailsKey
 //   handles writing ConfigurationType items to the ConfigurationDetails.

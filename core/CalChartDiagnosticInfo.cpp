@@ -26,6 +26,7 @@
 #include "CircularLogBuffer.hpp"
 #include "ccvers.h"
 #include <format>
+#include <nlohmann/json.hpp>
 
 namespace CalChart {
 

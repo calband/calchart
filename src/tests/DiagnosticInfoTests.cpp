@@ -22,6 +22,7 @@
 
 #include "DiagnosticInfo.h"
 #include <catch2/catch_test_macros.hpp>
+#include <nlohmann/json.hpp>
 
 // NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers, readability-magic-numbers)
 

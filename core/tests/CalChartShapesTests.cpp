@@ -1,7 +1,9 @@
+#include "CalChartDrawCommand.h"
 #include "CalChartFileFormat.h"
 #include "CalChartShapes.h"
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <nlohmann/json.hpp>
 
 // NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers, readability-magic-numbers,
 // readability-function-cognitive-complexity)

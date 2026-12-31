@@ -2,6 +2,7 @@
 #include "ccvers.h"
 #include <fstream>
 #include <nlohmann/json-schema.hpp>
+#include <nlohmann/json.hpp>
 #include <set>
 #include <sstream>
 

@@ -20,6 +20,7 @@
 */
 
 #include "CalChartSelectTool.h"
+#include "CalChartDrawCommand.h"
 #include "CalChartShapes.h"
 #include "CalChartUtils.h"
 #include "linmath.h"

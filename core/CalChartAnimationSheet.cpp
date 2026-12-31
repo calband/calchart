@@ -22,10 +22,12 @@
 
 #include "CalChartAnimation.h"
 #include "CalChartAnimationCommand.h"
+#include "CalChartDrawCommand.h"
 #include "CalChartRanges.h"
 
 #include <format>
 #include <iostream>
+#include <nlohmann/json.hpp>
 
 namespace CalChart::Animate {
 
@@ -94,6 +96,23 @@ auto Sheet::GetAllMarchersWithCollisionAtBeat(Beats beat) const -> CalChart::Sel
         }
         return acc;
     });
+}
+
+auto Sheet::GeneratePathToDraw(MarcherIndex whichMarcher, Coord::units endRadius) const
+    -> std::vector<Draw::DrawCommand>
+{
+    return mCommands.at(whichMarcher).GeneratePathToDraw(endRadius);
+}
+
+auto Sheets::GeneratePathToDraw(int whichSheet, MarcherIndex whichMarcher, Coord::units endRadius) const
+    -> std::vector<Draw::DrawCommand>
+{
+    return mSheets.at(whichSheet).GeneratePathToDraw(whichMarcher, endRadius);
+}
+
+auto Sheet::toOnlineViewerJSON(MarcherIndex whichMarcher) const -> std::vector<nlohmann::json>
+{
+    return mCommands.at(whichMarcher).toOnlineViewerJSON();
 }
 
 auto Sheet::toOnlineViewerJSON() const -> std::vector<std::vector<nlohmann::json>>

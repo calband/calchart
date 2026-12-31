@@ -22,10 +22,10 @@
 */
 
 #include "CalChartConstants.h"
-#include "CalChartDrawCommand.h"
+#include "CalChartDrawCommandFwd.h"
 #include "CalChartPrintContinuityLayout.h"
 
-#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 #include <string>
 #include <variant>
 #include <vector>

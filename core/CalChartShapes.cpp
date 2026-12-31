@@ -27,6 +27,7 @@
 #include "CalChartRanges.h"
 #include <cmath>
 #include <format>
+#include <nlohmann/json.hpp>
 #include <numeric>
 
 namespace CalChart {

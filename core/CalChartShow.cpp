@@ -25,6 +25,7 @@
 #include "CalChartConfiguration.h"
 #include "CalChartConstants.h"
 #include "CalChartContinuity.h"
+#include "CalChartDrawCommand.h"
 #include "CalChartFileFormat.h"
 #include "CalChartPoint.h"
 #include "CalChartRanges.h"
@@ -39,6 +40,7 @@
 #include <functional>
 #include <iostream>
 #include <iterator>
+#include <nlohmann/json.hpp>
 #include <ranges>
 #include <vector>
 
@@ -212,6 +214,11 @@ std::unique_ptr<Show> Show::Create(ShowMode const& mode,
     show->SetNumPoints(labelsAndInstruments, columns, mode.FieldOffset());
     show->mInfoLog.push_back(GetCreateInfo());
     return show;
+}
+
+std::unique_ptr<Show> Show::Create(ShowMode const& mode, std::istream& stream)
+{
+    return Create(mode, stream, ShowSchemas{});
 }
 
 std::unique_ptr<Show> Show::Create(

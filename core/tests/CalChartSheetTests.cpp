@@ -1,6 +1,7 @@
 #include "CalChartShapes.h"
 #include "CalChartSheet.h"
 #include <catch2/catch_test_macros.hpp>
+#include <nlohmann/json.hpp>
 
 TEST_CASE("RoundTrip1", "CalChartSheetTests")
 {
