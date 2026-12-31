@@ -39,6 +39,7 @@ These are the procedures that may be used in CalChart:
 
 - [BLAM](proceedure/BLAM.md)
 - [CLOSE](proceedure/CLOSE.md)
+- [CLOSERM](proceedure/CLOSERM.md)
 - [COUNTERMARCH](proceedure/COUNTERMARCH.md)
 - [DMCM](proceedure/DMCM.md)
 - [DMHS](proceedure/DMHS.md)
@@ -56,3 +57,4 @@ These are the procedures that may be used in CalChart:
 - [MTRM](proceedure/MTRM.md)
 - [NSEW](proceedure/NSEW.md)
 - [ROTATE](proceedure/ROTATE.md)
+- [STANDANDPLAY](proceedure/STANDANDPLAY.md)

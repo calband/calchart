@@ -30,6 +30,7 @@
 #include "parse.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <format>
 #include <nlohmann/json.hpp>
@@ -104,6 +105,14 @@ constexpr std::array<std::string_view, 9> s_var_names = {
 
 constexpr std::array<std::string_view, 15> DefinedValue_strings
     = { "N", "NW", "W", "SW", "S", "SE", "E", "NE", "HS", "MM", "SH", "JS", "GV", "M", "DM" };
+
+template <typename T> auto ContGramArg(std::unique_ptr<T> const& token) -> std::string
+{
+    if (!token) {
+        throw std::runtime_error("Cannot write continuity text: missing argument");
+    }
+    return token->ToContGram();
+}
 
 template <typename Float> auto float2int(CalChart::Animate::Compile& anim, Float f) -> int
 {
@@ -691,6 +700,171 @@ Token::Token()
 }
 
 auto Token::ToString() const -> std::string { return "[CT]"; }
+
+auto Token::ToContGram() const -> std::string
+{
+    throw std::runtime_error("Token cannot be represented in continuity grammar");
+}
+
+auto Point::ToContGram() const -> std::string { return "P"; }
+auto PointUnset::ToContGram() const -> std::string { return Token::ToContGram(); }
+auto StartPoint::ToContGram() const -> std::string { return "SP"; }
+auto NextPoint::ToContGram() const -> std::string { return "NP"; }
+
+auto RefPoint::ToContGram() const -> std::string
+{
+    // The parser reads the reference number through a float before converting it to unsigned.
+    auto const number = static_cast<float>(refnum);
+    if (static_cast<double>(number) != static_cast<double>(refnum)) {
+        throw std::runtime_error("Reference point number cannot be represented in continuity grammar");
+    }
+    return std::format("R {}.0", refnum);
+}
+
+auto ValueFloat::ToContGram() const -> std::string
+{
+    // A minus sign parses as a ValueNeg node, not a negative ValueFloat.
+    if (!std::isfinite(val) || std::signbit(val)) {
+        throw std::runtime_error("Float cannot be represented as a continuity literal");
+    }
+    std::array<char, 128> buffer{};
+    auto const [end, error]
+        = std::to_chars(buffer.data(), buffer.data() + buffer.size(), val, std::chars_format::fixed);
+    if (error != std::errc{}) {
+        throw std::runtime_error("Cannot format continuity float");
+    }
+    auto result = std::string(buffer.data(), end);
+    // The lexer uses atoi for integer tokens, so force its floating-point path.
+    if (result.find('.') == std::string::npos) {
+        result += ".0";
+    }
+    return result;
+}
+
+auto ValueDefined::ToContGram() const -> std::string
+{
+    auto const index = static_cast<size_t>(val);
+    if (index >= DefinedValue_strings.size()) {
+        throw std::runtime_error("Invalid defined value in continuity token");
+    }
+    return std::string{ DefinedValue_strings[index] };
+}
+
+auto ValueAdd::ToContGram() const -> std::string
+{
+    return std::format("({} + {})", ContGramArg(val1), ContGramArg(val2));
+}
+auto ValueSub::ToContGram() const -> std::string
+{
+    return std::format("({} - {})", ContGramArg(val1), ContGramArg(val2));
+}
+auto ValueMult::ToContGram() const -> std::string
+{
+    return std::format("({} * {})", ContGramArg(val1), ContGramArg(val2));
+}
+auto ValueDiv::ToContGram() const -> std::string
+{
+    return std::format("({} / {})", ContGramArg(val1), ContGramArg(val2));
+}
+auto ValueNeg::ToContGram() const -> std::string { return std::format("(-{})", ContGramArg(val)); }
+auto ValueREM::ToContGram() const -> std::string { return "REM"; }
+auto ValueVar::ToContGram() const -> std::string
+{
+    auto const index = static_cast<size_t>(varnum);
+    if (index >= s_var_names.size()) {
+        throw std::runtime_error("Invalid variable in continuity token");
+    }
+    return std::string{ s_var_names[index] };
+}
+auto ValueVarUnset::ToContGram() const -> std::string { return Token::ToContGram(); }
+
+auto FuncDir::ToContGram() const -> std::string { return std::format("DIR({})", ContGramArg(pnt)); }
+auto FuncDirFrom::ToContGram() const -> std::string
+{
+    return std::format("DIRFROM({} {})", ContGramArg(pnt_start), ContGramArg(pnt_end));
+}
+auto FuncDist::ToContGram() const -> std::string { return std::format("DIST({})", ContGramArg(pnt)); }
+auto FuncDistFrom::ToContGram() const -> std::string
+{
+    return std::format("DISTFROM({} {})", ContGramArg(pnt_start), ContGramArg(pnt_end));
+}
+auto FuncEither::ToContGram() const -> std::string
+{
+    return std::format("EITHER({} {} {})", ContGramArg(dir1), ContGramArg(dir2), ContGramArg(pnt));
+}
+auto FuncOpp::ToContGram() const -> std::string { return std::format("OPP({})", ContGramArg(dir)); }
+auto FuncStep::ToContGram() const -> std::string
+{
+    return std::format("STEP({} {} {})", ContGramArg(numbeats), ContGramArg(blksize), ContGramArg(pnt));
+}
+
+auto ProcSet::ToContGram() const -> std::string
+{
+    auto const name = ContGramArg(var);
+    if (name.size() != 1) {
+        throw std::runtime_error("Assignment target cannot be represented in continuity grammar");
+    }
+    return std::format("{} = {}", name, ContGramArg(val));
+}
+auto ProcBlam::ToContGram() const -> std::string { return "BLAM"; }
+auto ProcClose::ToContGram() const -> std::string { return std::format("CLOSERM {}", ContGramArg(dir)); }
+auto ProcCM::ToContGram() const -> std::string
+{
+    return std::format("COUNTERMARCH {} {} {} {} {} {}", ContGramArg(pnt1), ContGramArg(pnt2), ContGramArg(stps),
+        ContGramArg(dir1), ContGramArg(dir2), ContGramArg(numbeats));
+}
+auto ProcDMCM::ToContGram() const -> std::string
+{
+    return std::format("DMCM {} {} {}", ContGramArg(pnt1), ContGramArg(pnt2), ContGramArg(numbeats));
+}
+auto ProcDMHS::ToContGram() const -> std::string { return std::format("DMHS {}", ContGramArg(pnt)); }
+auto ProcEven::ToContGram() const -> std::string
+{
+    return std::format("EVEN {} {}", ContGramArg(stps), ContGramArg(pnt));
+}
+auto ProcEWNS::ToContGram() const -> std::string { return std::format("EWNS {}", ContGramArg(pnt)); }
+auto ProcFountain::ToContGram() const -> std::string
+{
+    if (static_cast<bool>(stepsize1) != static_cast<bool>(stepsize2)) {
+        throw std::runtime_error("Fountain must have either zero or two step sizes");
+    }
+    if (stepsize1) {
+        return std::format("FOUNTAIN {} {} {} {} {}", ContGramArg(dir1), ContGramArg(dir2), ContGramArg(stepsize1),
+            ContGramArg(stepsize2), ContGramArg(pnt));
+    }
+    return std::format("FOUNTAIN {} {} {}", ContGramArg(dir1), ContGramArg(dir2), ContGramArg(pnt));
+}
+auto ProcFM::ToContGram() const -> std::string { return std::format("FM {} {}", ContGramArg(stps), ContGramArg(dir)); }
+auto ProcFMTO::ToContGram() const -> std::string { return std::format("FMTO {}", ContGramArg(pnt)); }
+auto ProcGrid::ToContGram() const -> std::string { return std::format("GRID {}", ContGramArg(grid)); }
+auto ProcHSCM::ToContGram() const -> std::string
+{
+    return std::format("HSCM {} {} {}", ContGramArg(pnt1), ContGramArg(pnt2), ContGramArg(numbeats));
+}
+auto ProcHSDM::ToContGram() const -> std::string { return std::format("HSDM {}", ContGramArg(pnt)); }
+auto ProcMagic::ToContGram() const -> std::string { return std::format("MAGIC {}", ContGramArg(pnt)); }
+auto ProcMarch::ToContGram() const -> std::string
+{
+    auto result = std::format("MARCH {} {} {}", ContGramArg(stpsize), ContGramArg(stps), ContGramArg(dir));
+    if (facedir) {
+        result += " " + ContGramArg(facedir);
+    }
+    return result;
+}
+auto ProcMT::ToContGram() const -> std::string
+{
+    return std::format("MT {} {}", ContGramArg(numbeats), ContGramArg(dir));
+}
+auto ProcMTRM::ToContGram() const -> std::string { return std::format("MTRM {}", ContGramArg(dir)); }
+auto ProcNSEW::ToContGram() const -> std::string { return std::format("NSEW {}", ContGramArg(pnt)); }
+auto ProcRotate::ToContGram() const -> std::string
+{
+    return std::format("ROTATE {} {} {}", ContGramArg(ang), ContGramArg(stps), ContGramArg(pnt));
+}
+auto ProcStandAndPlay::ToContGram() const -> std::string
+{
+    return std::format("STANDANDPLAY {} {}", ContGramArg(numbeats), ContGramArg(dir));
+}
 
 void Token::replace(Token const* /*which*/, std::unique_ptr<Token> /*v*/)
 {

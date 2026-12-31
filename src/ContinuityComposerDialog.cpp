@@ -31,7 +31,7 @@ class ContinuityComposerCanvas : public CustomListViewPanel {
 public:
     // Basic functions
     ContinuityComposerCanvas(CalChart::Configuration const& config, wxWindow* parent, wxWindowID winid = wxID_ANY,
-        wxPoint const& pos = wxDefaultPosition, wxSize const& size = wxDefaultSize, long style = wxScrolledWindowStyle,
+        wxPoint const& pos = wxDefaultPosition, wxSize const& size = wxDefaultSize, long style = wxHSCROLL,
         wxString const& name = wxPanelNameStr);
     ~ContinuityComposerCanvas() override = default;
     void DoSetContinuity(
@@ -77,6 +77,7 @@ public:
 
     std::unique_ptr<CalChart::Cont::Procedure> GetContinuity();
     bool Validate() override;
+    bool ApplyPendingContGram();
     void SetOnUpdateIsValid(std::function<void(bool)> const& f) { mOnUpdateIsValid = f; }
     auto GetOnUpdateIsValid() const { return mOnUpdateIsValid; }
 
@@ -91,11 +92,18 @@ private:
     void OnCmdTextEnterKeyPressed(wxCommandEvent const& event);
     void OnComboPressed(wxCommandEvent const& event);
     void OnComboText(wxCommandEvent const& event);
+    bool ApplyContGram();
+    bool HasPendingContGram() const;
+    bool ConfirmDiscardPendingContGram();
+    void UpdateContGram();
+    void UpdateDoneButton();
 
     std::unique_ptr<CalChart::Cont::Procedure> mCont;
     CalChart::Cont::Drawable mDrawableCont;
     wxUI::Factory<ContinuityComposerCanvas>::Proxy mCanvas{};
     wxUI::ComboBox::Proxy mComboSelection{};
+    wxUI::TextCtrl::Proxy mContGram{};
+    wxString mDisplayedContGram;
     CalChart::Cont::Token const* mCurrentSelected = nullptr;
     CalChart::Cont::Token* mCurrentParent = nullptr;
     std::function<void(CalChart::Cont::Drawable const& c)> const mAction;
@@ -165,6 +173,16 @@ void ContinuityComposerPanel::CreateControls()
             .bind(wxEVT_TEXT, [this](auto const& event) { OnComboText(event); })
             .withFlags(wxSizerFlags(1).Expand().Border())
             .withProxy(mComboSelection),
+        wxUI::HSizer{
+            wxSizerFlags{}.Expand().Border(wxALL, 5),
+            wxUI::Text{ "ContGram:" }.withFlags(wxSizerFlags{}.CenterVertical().Border(wxRIGHT, 8)),
+            wxUI::TextCtrl{}
+                .withStyle(wxTE_PROCESS_ENTER)
+                .withFlags(wxSizerFlags(1).Expand())
+                .bind(wxEVT_TEXT_ENTER, [this](auto const&) { ApplyContGram(); })
+                .bind(wxEVT_TEXT, [this](auto const&) { UpdateDoneButton(); })
+                .withProxy(mContGram),
+        },
     }
         .fitTo(this);
 
@@ -176,6 +194,7 @@ void ContinuityComposerPanel::CreateControls()
     // preset the highlighted
     mCanvas->DoSetContinuity(mDrawableCont, mAction);
     mCanvas->SetHighlight(mCurrentSelected);
+    UpdateContGram();
 }
 
 enum class TokenType {
@@ -631,6 +650,9 @@ void ContinuityComposerPanel::OnCmdTextEnterKeyPressed(wxCommandEvent const& eve
             case TokenType::Do_Continuity: {
                 auto theEntry = find_exact_match_then_string_match(ContMap, the_string);
                 if (theEntry != std::end(ContMap)) {
+                    if (!ConfirmDiscardPendingContGram()) {
+                        return;
+                    }
                     mCont = theEntry->second();
                     changed = true;
                 }
@@ -638,6 +660,9 @@ void ContinuityComposerPanel::OnCmdTextEnterKeyPressed(wxCommandEvent const& eve
             case TokenType::Do_Points: {
                 auto theEntry = find_exact_match_then_string_match(PointMap, the_string);
                 if (theEntry != std::end(PointMap)) {
+                    if (!ConfirmDiscardPendingContGram()) {
+                        return;
+                    }
                     mCurrentParent->replace(mCurrentSelected, theEntry->second());
                     changed = true;
                 }
@@ -645,6 +670,9 @@ void ContinuityComposerPanel::OnCmdTextEnterKeyPressed(wxCommandEvent const& eve
             case TokenType::Do_ValuesVarUnset: {
                 auto theEntry = find_exact_match_then_string_match(ValueMap, the_string);
                 if (theEntry != std::end(ValueMap)) {
+                    if (!ConfirmDiscardPendingContGram()) {
+                        return;
+                    }
                     mCurrentParent->replace(mCurrentSelected, theEntry->second());
                     changed = true;
                 }
@@ -653,12 +681,18 @@ void ContinuityComposerPanel::OnCmdTextEnterKeyPressed(wxCommandEvent const& eve
                 // special, if it just numbers, then it's a float.
                 double value;
                 if (event.GetString().ToDouble(&value)) {
+                    if (!ConfirmDiscardPendingContGram()) {
+                        return;
+                    }
                     mCurrentParent->replace(mCurrentSelected, std::make_unique<CalChart::Cont::ValueFloat>(value));
                     changed = true;
                     break;
                 }
                 auto theEntry = find_exact_match_then_string_match(ValueMap, the_string);
                 if (theEntry != std::end(ValueMap)) {
+                    if (!ConfirmDiscardPendingContGram()) {
+                        return;
+                    }
                     mCurrentParent->replace(mCurrentSelected, theEntry->second());
                     changed = true;
                 }
@@ -671,6 +705,7 @@ void ContinuityComposerPanel::OnCmdTextEnterKeyPressed(wxCommandEvent const& eve
         if (changed) {
             mDrawableCont = mCont->GetDrawable();
             std::tie(mCurrentSelected, mCurrentParent) = first_unset(mDrawableCont);
+            UpdateContGram();
             // clear out the text
             *mComboSelection = "";
         }
@@ -736,11 +771,80 @@ void ContinuityComposerPanel::OnUpdate()
     // Restore the insertion point and clear any text selection (fixes Windows auto-select issue)
     mComboSelection.control()->SetInsertionPoint(insertionPoint);
 
-    if (mOnUpdateIsValid) {
-        mOnUpdateIsValid(Validate());
-    }
+    UpdateDoneButton();
     Refresh();
 }
+
+bool ContinuityComposerPanel::HasPendingContGram() const { return mContGram->GetValue() != mDisplayedContGram; }
+
+void ContinuityComposerPanel::UpdateDoneButton()
+{
+    if (mOnUpdateIsValid) {
+        mOnUpdateIsValid(Validate() || HasPendingContGram());
+    }
+}
+
+bool ContinuityComposerPanel::ConfirmDiscardPendingContGram()
+{
+    if (!HasPendingContGram()) {
+        return true;
+    }
+    return wxMessageBox(
+               "Discard unapplied ContGram changes?", "ContGram", wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION, this)
+        == wxYES;
+}
+
+void ContinuityComposerPanel::UpdateContGram()
+{
+    auto text = wxString{};
+    auto hint = wxString{ "Enter one continuity and press Enter" };
+    if (!first_unset(mDrawableCont).first) {
+        try {
+            text = wxString::FromUTF8(mCont->ToContGram());
+        } catch (std::runtime_error const& error) {
+            hint = "ContGram unavailable: " + wxString::FromUTF8(error.what());
+        }
+    }
+    mDisplayedContGram = text;
+    mContGram->ChangeValue(text);
+    mContGram->SetHint(hint);
+    mContGram->SetToolTip(hint);
+}
+
+bool ContinuityComposerPanel::ApplyContGram()
+{
+    if (!HasPendingContGram() && Validate()) {
+        return true;
+    }
+
+    std::unique_ptr<CalChart::Cont::Procedure> procedure;
+    try {
+        auto parsed = CalChart::Continuity{ mContGram->GetValue().utf8_string() };
+        auto const& procedures = parsed.GetParsedContinuity();
+        if (procedures.size() != 1) {
+            wxMessageBox("Enter exactly one continuity procedure.", "Invalid ContGram", wxOK | wxICON_ERROR, this);
+            mContGram->SetFocus();
+            return false;
+        }
+        procedure = procedures.front()->clone();
+    } catch (std::runtime_error const&) {
+        wxMessageBox("The ContGram is not valid. Check the syntax and try again.", "Invalid ContGram",
+            wxOK | wxICON_ERROR, this);
+        mContGram->SetFocus();
+        return false;
+    }
+
+    mCont = std::move(procedure);
+    mDrawableCont = mCont->GetDrawable();
+    std::tie(mCurrentSelected, mCurrentParent) = first_unset(mDrawableCont);
+    UpdateContGram();
+    *mComboSelection = "";
+    OnUpdate();
+    mContGram->SetFocus();
+    return true;
+}
+
+bool ContinuityComposerPanel::ApplyPendingContGram() { return !HasPendingContGram() || ApplyContGram(); }
 
 // currently unused
 void ContinuityComposerPanel::OnComboPressed(wxCommandEvent const& /*event*/) { }
@@ -777,13 +881,10 @@ ContinuityComposerDialog::ContinuityComposerDialog(std::unique_ptr<CalChart::Con
         wxUI::Factory{
             wxSizerFlags{ 0 }.Expand().Border(wxALL, 5), [panel]([[maybe_unused]] wxWindow* parent) { return panel; } }
             .withProxy(mPanel),
-        wxUI::VSizer{
-            sRightBasicSizerFlags,
-            wxUI::HSizer{
-                wxSizerFlags{ 0 },
-                wxUI::Button{ wxID_CANCEL, "&Cancel" },
-                wxUI::Button{ wxID_OK, "&Done" }.setDefault().setEnabled(panel->Validate()),
-            },
+        wxUI::HSizer{
+            wxSizerFlags{}.Right().Border(wxRIGHT | wxBOTTOM, FromDIP(8)),
+            wxUI::Button{ wxID_CANCEL, "&Cancel" }.withFlags(wxSizerFlags{}.Border(wxRIGHT, FromDIP(8))),
+            wxUI::Button{ wxID_OK, "&Done" }.setDefault().setEnabled(panel->Validate()).withFlags(wxSizerFlags{}),
         },
     }
         .fitTo(this);
@@ -795,4 +896,4 @@ ContinuityComposerDialog::ContinuityComposerDialog(std::unique_ptr<CalChart::Con
 
 std::unique_ptr<CalChart::Cont::Procedure> ContinuityComposerDialog::GetContinuity() { return mPanel->GetContinuity(); }
 
-bool ContinuityComposerDialog::Validate() { return mPanel->Validate(); }
+bool ContinuityComposerDialog::Validate() { return mPanel->ApplyPendingContGram() && mPanel->Validate(); }

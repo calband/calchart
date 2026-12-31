@@ -1,13 +1,140 @@
 #include "CalChartAnimationCommand.h"
 #include "CalChartAnimationCompile.h"
+#include "CalChartContinuity.h"
 #include "CalChartContinuityToken.h"
 #include "CalChartFileFormat.h"
 #include "CalChartPoint.h"
 #include "CalChartSheet.h"
 #include <catch2/catch_test_macros.hpp>
 #include <iostream>
+#include <limits>
+#include <nlohmann/json.hpp>
 
 using namespace CalChart;
+
+namespace {
+auto WithoutTokenLocations(nlohmann::json value) -> nlohmann::json
+{
+    if (value.is_object()) {
+        value.erase("line");
+        value.erase("col");
+        for (auto& child : value.items()) {
+            child.value() = WithoutTokenLocations(child.value());
+        }
+    } else if (value.is_array()) {
+        for (auto& child : value) {
+            child = WithoutTokenLocations(child);
+        }
+    }
+    return value;
+}
+}
+
+TEST_CASE("Continuity grammar serialization round trips", "[continuity][contgram]")
+{
+    auto const inputs = std::vector<std::string>{
+        "A = (1 + 2) * (3 - 4) / -5",
+        "BLAM",
+        "CLOSERM OPP(DIR(NP))",
+        "STANDANDPLAY (2 + 2) E",
+        "CLOSE 4 N",
+        "COUNTERMARCH P SP 8 N E 16",
+        "DMCM R 1 NP REM",
+        "DMCM R 16777216 NP 1",
+        "DMHS P",
+        "EVEN HS NP",
+        "EWNS SP",
+        "FOUNTAIN NE E NP",
+        "FOUNTAIN NE E 2 1 R 2",
+        "FM 8 DOF",
+        "FMTO NP",
+        "GRID 4",
+        "HSCM R 1 R 2 40",
+        "HSDM NP",
+        "MAGIC P",
+        "MARCH 1 8 N",
+        "MARCH 1 8 N DOH",
+        "MT STEP(2 4 R 1) OPP(DIR(NP))",
+        "MTRM EITHER(N S SP)",
+        "NSEW NP",
+        "ROTATE DISTFROM(P R 2) DIST(SP) R 1",
+        "B = DIRFROM(SP NP)",
+        "C = A + B",
+        "D = X + Y + Z",
+        "Z = NW + W + SW + S + SE + HS + MM + SH + JS + GV + M + DM",
+        "MT 1 (-2)",
+        "MT 1 (2 - (3 - 4))",
+    };
+
+    for (auto const& input : inputs) {
+        INFO(input);
+        auto const original = Continuity(input);
+        REQUIRE(original.GetParsedContinuity().size() == 1);
+        auto const& procedure = original.GetParsedContinuity().front();
+        auto const output = procedure->ToContGram();
+        INFO(output);
+        auto const roundTrip = Continuity(output);
+        REQUIRE(roundTrip.GetParsedContinuity().size() == 1);
+        CHECK(WithoutTokenLocations(roundTrip.GetParsedContinuity().front()->toJSON())
+            == WithoutTokenLocations(procedure->toJSON()));
+    }
+}
+
+TEST_CASE("Continuity grammar serializes finite float literals without loss", "[continuity][contgram]")
+{
+    for (auto const value :
+        { 0.0f, 0.1f, 16777216.0f, std::numeric_limits<float>::max(), std::numeric_limits<float>::denorm_min() }) {
+        INFO(value);
+        auto const procedure
+            = Cont::ProcMT(std::make_unique<Cont::ValueFloat>(value), std::make_unique<Cont::ValueDefined>(Cont::CC_N));
+        auto const text = procedure.ToContGram();
+        INFO(text);
+        auto const roundTrip = Continuity(text);
+        REQUIRE(roundTrip.GetParsedContinuity().size() == 1);
+        CHECK(WithoutTokenLocations(roundTrip.GetParsedContinuity().front()->toJSON())
+            == WithoutTokenLocations(procedure.toJSON()));
+    }
+}
+
+TEST_CASE("Close and stand-and-play grammar syntax", "[continuity][contgram]")
+{
+    auto const continuity = Continuity("CLOSE 2 W\nstandandplay 4 N\ncloserm E\nA = 1");
+    auto const& procedures = continuity.GetParsedContinuity();
+    REQUIRE(procedures.size() == 4);
+    CHECK(procedures[0]->toJSON().at("type") == "ProcMT");
+    CHECK(procedures[1]->toJSON().at("type") == "ProcStandAndPlay");
+    CHECK(procedures[2]->toJSON().at("type") == "ProcClose");
+    CHECK(procedures[3]->toJSON().at("type") == "ProcSet");
+    CHECK(procedures[1]->ToContGram() == "STANDANDPLAY 4.0 N");
+    CHECK(procedures[2]->ToContGram() == "CLOSERM E");
+    CHECK_THROWS_AS(Continuity("CLOSERM"), std::runtime_error);
+    CHECK_THROWS_AS(Continuity("STANDANDPLAY 4"), std::runtime_error);
+}
+
+TEST_CASE("Continuity grammar rejects unrepresentable tokens", "[continuity][contgram]")
+{
+    CHECK_THROWS_AS(Cont::PointUnset().ToContGram(), std::runtime_error);
+    CHECK_THROWS_AS(Cont::ValueUnset().ToContGram(), std::runtime_error);
+    CHECK_THROWS_AS(Cont::ValueVarUnset().ToContGram(), std::runtime_error);
+    CHECK_THROWS_AS(Cont::ProcUnset().ToContGram(), std::runtime_error);
+    CHECK_THROWS_AS(Cont::ProcClose().ToContGram(), std::runtime_error);
+    CHECK_THROWS_AS(Cont::ProcStandAndPlay().ToContGram(), std::runtime_error);
+    CHECK_THROWS_AS(Cont::ValueFloat(-1.0f).ToContGram(), std::runtime_error);
+    CHECK_THROWS_AS(Cont::ValueFloat(-0.0f).ToContGram(), std::runtime_error);
+    CHECK_THROWS_AS(Cont::ValueFloat(std::numeric_limits<float>::infinity()).ToContGram(), std::runtime_error);
+    CHECK_THROWS_AS(Cont::ValueFloat(std::numeric_limits<float>::quiet_NaN()).ToContGram(), std::runtime_error);
+    CHECK_THROWS_AS(Cont::RefPoint(16777217).ToContGram(), std::runtime_error);
+    CHECK_THROWS_AS(Cont::ProcFM().ToContGram(), std::runtime_error);
+
+    auto const assignment
+        = Cont::ProcSet(std::make_unique<Cont::ValueVar>(Cont::Variable::DOF), std::make_unique<Cont::ValueFloat>(1));
+    CHECK_THROWS_AS(assignment.ToContGram(), std::runtime_error);
+
+    auto const fountain = Cont::ProcFountain(std::make_unique<Cont::ValueDefined>(Cont::CC_N),
+        std::make_unique<Cont::ValueDefined>(Cont::CC_E), std::make_unique<Cont::ValueFloat>(1), nullptr,
+        std::make_unique<Cont::Point>());
+    CHECK_THROWS_AS(fountain.ToContGram(), std::runtime_error);
+}
 
 // this will just run things through the serializer
 template <typename T> auto serializeDeserialize(T const& cont)
@@ -52,6 +179,20 @@ template <typename T> auto Compare(T const& test, T const& gold)
     auto whereMiss
         = std::mismatch(test.begin(), test.end(), gold.begin(), gold.end(), [](auto&& a, auto&& b) { return a == b; });
     return (whereMiss.first == test.end()) && (whereMiss.second == gold.end());
+}
+
+TEST_CASE("Close and stand-and-play compile from continuity text", "[continuity][contgram]")
+{
+    auto const sheets = CreateSheetsForTest({ 0, 0 }, { 0, 0 }, 10);
+    auto const continuity = Continuity("CLOSE 2 W\nSTANDANDPLAY 4 N\nCLOSERM E");
+    auto const [commands, errors] = GetCompiledResults(sheets, continuity);
+    auto const expected = std::vector<Animate::Command>{
+        Animate::CommandStill{ { 0, 0 }, 2, Animate::CommandStill::Style::MarkTime, Degree{ 90 } },
+        Animate::CommandStill{ { 0, 0 }, 4, Animate::CommandStill::Style::StandAndPlay, Degree{ 0 } },
+        Animate::CommandStill{ { 0, 0 }, 4, Animate::CommandStill::Style::Close, Degree{ 270 } },
+    };
+    CHECK(errors.empty());
+    CHECK(Compare(commands, expected));
 }
 
 TEST_CASE("Fountain", "CalChartContinuityToken")
