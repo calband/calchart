@@ -49,13 +49,7 @@ TEST_CASE("ValidateShowJson", "[JSON][Validator]")
                     "tempo": 120,
                     "beats": 32,
                     "points": [
-                        {
-                            "pos": [80, 42],
-                            "ref": [[80, 42], [80, 42], [80, 42]],
-                            "symbol": "Plain",
-                            "flip": false,
-                            "label_invisible": false
-                        }
+                        [80, 42, "Plain", {"ref": [[80, 42], [80, 42], [80, 42]], "flip": false, "label_invisible": false}]
                     ]
                 }
             ],
@@ -76,6 +70,9 @@ TEST_CASE("ValidateShowJson", "[JSON][Validator]")
 
         CHECK(result.IsValid());
         CHECK_FALSE(result.HasWarnings());
+
+        json["sheets"][0]["points"][0] = nlohmann::json::array({ 80, 42, "InvalidSymbol" });
+        CHECK_FALSE(ValidateShowJson(json, schemas).IsValid());
     }
 
     SECTION("Invalid JSON with missing required field")
@@ -113,14 +110,7 @@ TEST_CASE("ValidateShowJson", "[JSON][Validator]")
                     "tempo": 120,
                     "beats": 32,
                     "points": [
-                        {
-                            "pos": [80, 42],
-                            "ref": [[80, 42], [80, 42], [80, 42]],
-                            "symbol": "Plain",
-                            "flip": false,
-                            "label_invisible": false,
-                            "future_feature": "some value"
-                        }
+                        [80, 42, "Plain", {"future_feature": "some value"}]
                     ]
                 }
             ],

@@ -69,9 +69,15 @@ TEST_CASE("CalChartPointTests")
         underTest.SetLabelVisibility(false);
 
         auto const json = underTest.toJSON();
-        CHECK(json.contains("pos"));
-        CHECK(json.at("pos").is_array());
-        CHECK(json.at("pos") == nlohmann::json::array({ 16, 32 }));
+        CHECK(json
+            == nlohmann::json::array({ 16, 32, "Solx",
+                nlohmann::json{
+                    { "ref",
+                        nlohmann::json::array({ nlohmann::json::array({ 48, 64 }), nlohmann::json::array({ 80, 96 }),
+                            nlohmann::json::array({ 112, 128 }) }) },
+                    { "flip", true },
+                    { "label_invisible", true },
+                } }));
         auto const fromJson = Point(json);
 
         CHECK(fromJson.GetPos() == underTest.GetPos());
@@ -86,70 +92,42 @@ TEST_CASE("CalChartPointTests")
 
     SECTION("JSON parse failures")
     {
-        auto const missingFields = nlohmann::json{
-            { "pos", nlohmann::json::array({ 0, 0 }) },
-            { "flip", false },
-            { "label_invisible", true },
-        };
-        CHECK_THROWS_AS(Point(missingFields), CC_FileException);
+        auto const zero = nlohmann::json::array({ 0, 0 });
+        auto const objectForm = nlohmann::json{ { "pos", zero }, { "symbol", "Plain" } };
+        CHECK_THROWS_AS(Point(objectForm), CC_FileException);
+        CHECK_THROWS_AS(Point(nlohmann::json::array({ 0, 0 })), CC_FileException);
+        CHECK_THROWS_AS(Point(nlohmann::json::array({ 0, 0, "InvalidSymbol" })), CC_FileException);
+        CHECK_THROWS_AS(Point(nlohmann::json::array({ 0, 0, "X", true })), CC_FileException);
+        CHECK_THROWS_AS(Point(nlohmann::json::array({ 0, 0, "X", nlohmann::json::object(), 1 })), CC_FileException);
 
-        auto const badSymbol = nlohmann::json{
-            { "pos", nlohmann::json::array({ 0, 0 }) },
-            { "ref",
-                nlohmann::json::array({
-                    nlohmann::json::array({ 0, 0 }),
-                    nlohmann::json::array({ 0, 0 }),
-                    nlohmann::json::array({ 0, 0 }),
-                }) },
-            { "symbol", "InvalidSymbol" },
-            { "flip", false },
-            { "label_invisible", true },
-        };
-        CHECK_THROWS_AS(Point(badSymbol), CC_FileException);
+        auto const objectRefPoint
+            = nlohmann::json{ { "ref", nlohmann::json::array({ nlohmann::json{ { "x", 0 }, { "y", 0 } } }) } };
+        CHECK_THROWS_AS(Point(nlohmann::json::array({ 0, 0, "Plain", objectRefPoint })), CC_FileException);
+    }
 
-        auto const objectPosition = nlohmann::json{
-            { "pos", nlohmann::json{ { "x", 0 }, { "y", 0 } } },
-            { "ref",
-                nlohmann::json::array({
-                    nlohmann::json::array({ 0, 0 }),
-                    nlohmann::json::array({ 0, 0 }),
-                    nlohmann::json::array({ 0, 0 }),
-                }) },
-            { "symbol", "Plain" },
-            { "flip", false },
-            { "label_invisible", true },
-        };
-        CHECK_THROWS_AS(Point(objectPosition), CC_FileException);
-
-        auto const objectRefPoint = nlohmann::json{
-            { "pos", nlohmann::json::array({ 0, 0 }) },
-            { "ref",
-                nlohmann::json::array({
-                    nlohmann::json{ { "x", 0 }, { "y", 0 } },
-                    nlohmann::json::array({ 0, 0 }),
-                    nlohmann::json::array({ 0, 0 }),
-                }) },
-            { "symbol", "Plain" },
-            { "flip", false },
-            { "label_invisible", true },
-        };
-        CHECK_THROWS_AS(Point(objectRefPoint), CC_FileException);
+    SECTION("JSON array form without options")
+    {
+        auto const json = nlohmann::json::array({ -128, 512, "X" });
+        auto const fromJson = Point(json);
+        CHECK(fromJson.GetPos() == Coord{ -128, 512 });
+        CHECK(fromJson.GetRefPos(2) == Coord{ -128, 512 });
+        CHECK(fromJson.GetSymbol() == SYMBOL_X);
+        CHECK(fromJson.toJSON() == json);
     }
 
     SECTION("JSON parses floating point coordinates")
     {
-        auto const floatingPointJson = nlohmann::json{
-            { "pos", nlohmann::json::array({ 16.4, 31.6 }) },
-            { "ref",
-                nlohmann::json::array({
-                    nlohmann::json::array({ 48.2, 63.9 }),
-                    nlohmann::json::array({ 80.7, 96.1 }),
-                    nlohmann::json::array({ 111.6, 127.5 }),
-                }) },
-            { "symbol", "X" },
-            { "flip", true },
-            { "label_invisible", true },
-        };
+        auto const floatingPointJson = nlohmann::json::array({ 16.4, 31.6, "X",
+            nlohmann::json{
+                { "ref",
+                    nlohmann::json::array({
+                        nlohmann::json::array({ 48.2, 63.9 }),
+                        nlohmann::json::array({ 80.7, 96.1 }),
+                        nlohmann::json::array({ 111.6, 127.5 }),
+                    }) },
+                { "flip", true },
+                { "label_invisible", true },
+            } });
 
         auto const fromJson = Point(floatingPointJson);
         CHECK(fromJson.GetPos() == Coord{ 16, 32 });

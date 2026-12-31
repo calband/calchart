@@ -32,6 +32,7 @@
 #include "CalChartPrintShowToPS.hpp"
 #include "CalChartShapes.h"
 #include "CalChartSheet.h"
+#include "CalChartShowJsonIO.h"
 #include "CalChartShowJsonValidator.h"
 #include "CalChartShowMode.h"
 #include "CalChartUtils.h"
@@ -200,12 +201,14 @@ bool CalChartDoc::OnNewDocument()
 // a false detection that the file writing failed.
 bool CalChartDoc::OnSaveDocument(wxString const& filename)
 {
+    mSavingFilename = filename.Lower();
     bool result = super::OnSaveDocument(filename);
+    mSavingFilename.clear();
     wxString recoveryFile = TranslateNameToAutosaveName(filename);
     if (result && wxFileExists(recoveryFile)) {
         wxRemoveFile(recoveryFile);
     }
-    return true;
+    return result;
 }
 
 auto CalChartDoc::ImportPrintableContinuity(std::vector<std::string> const& lines) const
@@ -262,6 +265,17 @@ template <typename T> T& CalChartDoc::SaveObjectGeneric(T& stream)
 {
     // flush out the text before we save a file.
     FlushAllTextWindows();
+    if (mSavingFilename.EndsWith(".shw2") || mSavingFilename.EndsWith(".shw2.gz")) {
+        try {
+            auto json = FormatShowJson(mShow->toJSON());
+            auto data = mSavingFilename.EndsWith(".gz") ? GzipShowJson(json) : std::move(json);
+            stream.write(data.data(), static_cast<std::streamsize>(data.size()));
+        } catch (std::exception const& error) {
+            wxMessageBox(wxString::FromUTF8(error.what()), "Save failed", wxOK | wxICON_ERROR);
+            stream.setstate(std::ios::failbit);
+        }
+        return stream;
+    }
     return SaveObjectInternal(stream);
 }
 
@@ -276,6 +290,13 @@ template <typename T> T& CalChartDoc::SaveObjectInternal(T& stream)
 
 template <> wxFFileOutputStream& CalChartDoc::SaveObjectInternal<wxFFileOutputStream>(wxFFileOutputStream& stream)
 {
+    auto filename = GetFilename().Lower();
+    if (filename.EndsWith(".shw2") || filename.EndsWith(".shw2.gz")) {
+        auto json = FormatShowJson(mShow->toJSON());
+        auto data = filename.EndsWith(".gz") ? GzipShowJson(json) : std::move(json);
+        stream.Write(data.data(), data.size());
+        return stream;
+    }
     auto data = mShow->SerializeShow();
     stream.Write(&data[0], data.size());
     return stream;
@@ -318,6 +339,8 @@ template <typename T> T& CalChartDoc::LoadObjectGeneric(T& stream)
         // if we got here, then the user is did not do edits, and the show is in weird state.  Don't force a save on
         // exit.
         modified = false;
+        stream.setstate(std::ios::failbit);
+        return stream;
     }
     super::Modify(modified);
     mAnimation = Animation{ *mShow };
@@ -437,7 +460,16 @@ void CalChartDoc::Autosave()
     if (GetFilename() != wxT("") && IsModified()) {
         wxFFileOutputStream outputStream(TranslateNameToAutosaveName(GetFilename()));
         if (outputStream.IsOk()) {
-            SaveObjectInternal(outputStream);
+            try {
+                SaveObjectInternal(outputStream);
+                if (!outputStream.IsOk()) {
+                    wxLogError("Could not write recovery file for %s", GetFilename());
+                }
+            } catch (std::exception const& error) {
+                wxLogError("Could not write recovery file: %s", wxString::FromUTF8(error.what()));
+            }
+        } else {
+            wxLogError("Could not open recovery file for %s", GetFilename());
         }
         if (!outputStream.IsOk()) {
             wxMessageBox(wxT("Error creating recovery file.  Take heed, save often!"), wxT("Recovery Error"));

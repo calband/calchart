@@ -77,14 +77,6 @@ auto ReadPositionJSON(nlohmann::json const& json)
     return Coord{ readUnit(json.at(0)), readUnit(json.at(1)) };
 }
 
-auto ReadPositionFromRootJSON(nlohmann::json const& json)
-{
-    if (json.contains("pos")) {
-        return ReadPositionJSON(json.at("pos"));
-    }
-    throw CC_FileException("bad Point JSON: missing pos");
-}
-
 auto ReadPointSymbolJSON(nlohmann::json const& json)
 {
     if (!json.is_string()) {
@@ -128,15 +120,17 @@ Point::Point(nlohmann::json const& json)
     : mSym(SYMBOL_PLAIN)
 {
     try {
-        if (!json.is_object()) {
-            throw CC_FileException("bad Point JSON: root must be an object");
+        if (!json.is_array() || json.size() < 3 || json.size() > 4 || (json.size() == 4 && !json.at(3).is_object())) {
+            throw CC_FileException("bad Point JSON: must be [x, y, symbol] or [x, y, symbol, {options}]");
         }
 
-        mPos = ReadPositionFromRootJSON(json);
+        mPos = ReadPositionJSON(nlohmann::json::array({ json.at(0), json.at(1) }));
         mRef.fill(mPos);
+        mSym = ReadPointSymbolJSON(json.at(2));
 
-        if (json.contains("ref")) {
-            auto const& refs = json.at("ref");
+        auto const options = json.size() == 4 ? json.at(3) : nlohmann::json::object();
+        if (options.contains("ref")) {
+            auto const& refs = options.at("ref");
             if (!refs.is_array() || refs.size() > kNumRefPoints) {
                 throw CC_FileException("bad Point JSON: ref must be an array of up to 3 points");
             }
@@ -146,12 +140,11 @@ Point::Point(nlohmann::json const& json)
             }
         }
 
-        mSym = ReadPointSymbolJSON(json.at("symbol"));
-        if (json.contains("flip")) {
-            mFlags.set(kPointLabelFlipped, json.at("flip").get<bool>());
+        if (options.contains("flip")) {
+            mFlags.set(kPointLabelFlipped, options.at("flip").get<bool>());
         }
-        if (json.contains("label_invisible")) {
-            mFlags.set(kLabelIsInvisible, json.at("label_invisible").get<bool>());
+        if (options.contains("label_invisible")) {
+            mFlags.set(kLabelIsInvisible, options.at("label_invisible").get<bool>());
         }
     } catch (nlohmann::json::exception const& e) {
         throw CC_FileException(std::string("bad Point JSON: ") + e.what());
@@ -213,16 +206,19 @@ auto Point::toJSON() const -> nlohmann::json
     }
 
     auto const pos = GetPos();
-    auto result = nlohmann::json{ { "pos", nlohmann::json::array({ pos.x, pos.y }) },
-        { "symbol", GetNameForSymbol(GetSymbol()) } };
+    auto options = nlohmann::json::object();
     if (!ref.empty()) {
-        result["ref"] = ref;
+        options["ref"] = ref;
     }
     if (GetFlip()) {
-        result["flip"] = true;
+        options["flip"] = true;
     }
     if (!LabelIsVisible()) {
-        result["label_invisible"] = true;
+        options["label_invisible"] = true;
+    }
+    auto result = nlohmann::json::array({ pos.x, pos.y, GetNameForSymbol(GetSymbol()) });
+    if (!options.empty()) {
+        result.push_back(options);
     }
     return result;
 }

@@ -62,7 +62,7 @@ void PrintToPS(
 
 auto OpenShow(std::string_view showPath) -> std::unique_ptr<CalChart::Show const>
 {
-    auto input = std::ifstream(std::string(showPath));
+    auto input = std::ifstream(std::string(showPath), std::ios::binary);
     if (!input.is_open()) {
         throw std::runtime_error(std::format("could not open file {}", showPath));
     }

@@ -61,7 +61,7 @@ namespace {
     // Resolve a $ref reference in the schema
     auto ResolveRef(nlohmann::json const& rootSchema, std::string const& ref) -> nlohmann::json const*
     {
-        // Handle references like "#/$defs/coordPair"
+        // Handle references like "#/definitions/coordPair"
         if (ref.empty() || ref[0] != '#') {
             return nullptr;
         }
@@ -219,6 +219,21 @@ namespace {
                         if (value[i].is_object()) {
                             CheckObjectForUnrecognizedFields(
                                 value[i], *actualItemSchema, rootSchema, arrayPath, warnings);
+                        } else if (value[i].is_array() && actualItemSchema->contains("items")
+                            && (*actualItemSchema)["items"].is_array()) {
+                            // positional (tuple) arrays may hold objects, such as marcher point options
+                            auto const& tuple = (*actualItemSchema)["items"];
+                            for (size_t j = 0; j < value[i].size() && j < tuple.size(); ++j) {
+                                nlohmann::json const* elementSchema = &tuple[j];
+                                if (elementSchema->contains("$ref")) {
+                                    if (auto resolved
+                                        = ResolveRef(rootSchema, (*elementSchema)["$ref"].get<std::string>())) {
+                                        elementSchema = resolved;
+                                    }
+                                }
+                                CheckObjectForUnrecognizedFields(value[i][j], *elementSchema, rootSchema,
+                                    arrayPath + "[" + std::to_string(j) + "]", warnings);
+                            }
                         }
                     }
                 }

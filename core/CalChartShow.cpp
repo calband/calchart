@@ -31,6 +31,7 @@
 #include "CalChartRanges.h"
 #include "CalChartShapes.h"
 #include "CalChartSheet.h"
+#include "CalChartShowJsonIO.h"
 #include "CalChartShowJsonValidator.h"
 #include "ccvers.h"
 #include "e7_transition_solver.h"
@@ -226,6 +227,15 @@ std::unique_ptr<Show> Show::Create(
 {
     // read the whole stream into a block, making sure we don't skip white space
     auto data = readStreamIntoVector(stream);
+
+    if (IsGzip(std::string_view(data.data(), data.size()))) {
+        auto jsonText = GunzipShowJson(std::string_view(data.data(), data.size()));
+        auto json = nlohmann::json::parse(jsonText);
+        if (auto validationResult = ValidateShowJson(json, showSchemas); !validationResult.IsValid()) {
+            throw std::runtime_error(validationResult.GetMessage());
+        }
+        return std::unique_ptr<Show>(new Show{ json });
+    }
 
     // CalChart 3.9 introduces using JSON as the show format.
     if (auto json = nlohmann::json::parse(data, nullptr, false); !json.is_discarded()) {

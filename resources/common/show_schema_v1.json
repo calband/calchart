@@ -1,10 +1,10 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/calband/calchart/tree/main/schemas/show/v3.8/schema.json",
   "title": "CalChart Show (v3.8.x)",
   "description": "Schema for CalChart show files as produced by CalChart v3.8.x. Designed to be forward-compatible: additionalProperties is true throughout, so files written by a *newer* CalChart version that add new optional fields will still validate against this schema. Detecting and listing which specific fields a v3.8 reader does not understand is an application-level concern (diff actual object keys against this schema's declared 'properties'), not something JSON Schema validation reports on its own.",
   "type": "object",
-  "$defs": {
+  "definitions": {
     "symbolEnum": {
       "type": "string",
       "enum": [
@@ -61,16 +61,16 @@
       "type": "object",
       "properties": {
         "size": {
-          "$ref": "#/$defs/coordPair"
+          "$ref": "#/definitions/coordPair"
         },
         "offset": {
-          "$ref": "#/$defs/coordPair"
+          "$ref": "#/definitions/coordPair"
         },
         "border1": {
-          "$ref": "#/$defs/coordPair"
+          "$ref": "#/definitions/coordPair"
         },
         "border2": {
-          "$ref": "#/$defs/coordPair"
+          "$ref": "#/definitions/coordPair"
         },
         "hash_west": {
           "type": "integer"
@@ -96,21 +96,15 @@
       ],
       "additionalProperties": true
     },
-    "marcherPoint": {
+    "marcherPointOptions": {
       "type": "object",
       "properties": {
-        "pos": {
-          "$ref": "#/$defs/coordPair"
-        },
         "ref": {
           "type": "array",
-          "description": "Reference positions. Missing entries default to 'pos' at read time.",
+          "description": "Reference positions. Missing entries default to the marcher position at read time.",
           "items": {
-            "$ref": "#/$defs/coordPair"
+            "$ref": "#/definitions/coordPair"
           }
-        },
-        "symbol": {
-          "$ref": "#/$defs/symbolEnum"
         },
         "flip": {
           "type": "boolean",
@@ -121,11 +115,27 @@
           "description": "control label invisible.  If not supplied, is false."
         }
       },
-      "required": [
-        "pos",
-        "symbol"
-      ],
       "additionalProperties": true
+    },
+    "marcherPoint": {
+      "type": "array",
+      "description": "[x, y, symbol] or [x, y, symbol, options]. x and y are in Coord::units.",
+      "items": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/definitions/symbolEnum"
+        },
+        {
+          "$ref": "#/definitions/marcherPointOptions"
+        }
+      ],
+      "additionalItems": false,
+      "minItems": 3
     },
     "valueNode": {
       "description": "A Value AST node (basic value, arithmetic op, variable, or function call).",
@@ -250,10 +260,10 @@
               "minimum": 0
             },
             "val1": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "val2": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             }
           },
           "required": [
@@ -278,10 +288,10 @@
               "minimum": 0
             },
             "val1": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "val2": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             }
           },
           "required": [
@@ -306,10 +316,10 @@
               "minimum": 0
             },
             "val1": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "val2": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             }
           },
           "required": [
@@ -334,10 +344,10 @@
               "minimum": 0
             },
             "val1": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "val2": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             }
           },
           "required": [
@@ -362,7 +372,7 @@
               "minimum": 0
             },
             "val": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             }
           },
           "required": [
@@ -441,7 +451,7 @@
               "minimum": 0
             },
             "pnt": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             }
           },
           "required": [
@@ -465,10 +475,10 @@
               "minimum": 0
             },
             "pnt1": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             },
             "pnt2": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             }
           },
           "required": [
@@ -493,7 +503,7 @@
               "minimum": 0
             },
             "pnt": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             }
           },
           "required": [
@@ -517,10 +527,10 @@
               "minimum": 0
             },
             "pnt1": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             },
             "pnt2": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             }
           },
           "required": [
@@ -545,13 +555,13 @@
               "minimum": 0
             },
             "dir1": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "dir2": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "pnt": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             }
           },
           "required": [
@@ -577,7 +587,7 @@
               "minimum": 0
             },
             "dir": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             }
           },
           "required": [
@@ -601,13 +611,13 @@
               "minimum": 0
             },
             "numbeats": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "blksize": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "pnt": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             }
           },
           "required": [
@@ -794,10 +804,10 @@
               "minimum": 0
             },
             "var": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "val": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             }
           },
           "required": [
@@ -843,7 +853,7 @@
               "minimum": 0
             },
             "dir": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             }
           },
           "required": [
@@ -867,22 +877,22 @@
               "minimum": 0
             },
             "pnt1": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             },
             "pnt2": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             },
             "stps": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "dir1": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "dir2": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "numbeats": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             }
           },
           "required": [
@@ -911,13 +921,13 @@
               "minimum": 0
             },
             "pnt1": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             },
             "pnt2": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             },
             "numbeats": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             }
           },
           "required": [
@@ -943,7 +953,7 @@
               "minimum": 0
             },
             "pnt": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             }
           },
           "required": [
@@ -967,10 +977,10 @@
               "minimum": 0
             },
             "stps": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "pnt": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             }
           },
           "required": [
@@ -995,7 +1005,7 @@
               "minimum": 0
             },
             "pnt": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             }
           },
           "required": [
@@ -1019,19 +1029,19 @@
               "minimum": 0
             },
             "dir1": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "dir2": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "stepsize1": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "stepsize2": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "pnt": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             }
           },
           "required": [
@@ -1057,10 +1067,10 @@
               "minimum": 0
             },
             "stps": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "dir": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             }
           },
           "required": [
@@ -1085,7 +1095,7 @@
               "minimum": 0
             },
             "pnt": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             }
           },
           "required": [
@@ -1109,7 +1119,7 @@
               "minimum": 0
             },
             "grid": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             }
           },
           "required": [
@@ -1133,13 +1143,13 @@
               "minimum": 0
             },
             "pnt1": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             },
             "pnt2": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             },
             "numbeats": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             }
           },
           "required": [
@@ -1165,7 +1175,7 @@
               "minimum": 0
             },
             "pnt": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             }
           },
           "required": [
@@ -1189,7 +1199,7 @@
               "minimum": 0
             },
             "pnt": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             }
           },
           "required": [
@@ -1213,16 +1223,16 @@
               "minimum": 0
             },
             "stpsize": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "stps": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "dir": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "facedir": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             }
           },
           "required": [
@@ -1248,10 +1258,10 @@
               "minimum": 0
             },
             "numbeats": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "dir": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             }
           },
           "required": [
@@ -1276,7 +1286,7 @@
               "minimum": 0
             },
             "dir": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             }
           },
           "required": [
@@ -1300,7 +1310,7 @@
               "minimum": 0
             },
             "pnt": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             }
           },
           "required": [
@@ -1324,13 +1334,13 @@
               "minimum": 0
             },
             "ang": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "stps": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "pnt": {
-              "$ref": "#/$defs/astPointNode"
+              "$ref": "#/definitions/astPointNode"
             }
           },
           "required": [
@@ -1356,10 +1366,10 @@
               "minimum": 0
             },
             "numbeats": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             },
             "dir": {
-              "$ref": "#/$defs/valueNode"
+              "$ref": "#/definitions/valueNode"
             }
           },
           "required": [
@@ -1390,7 +1400,7 @@
         "procedures": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/procedureNode"
+            "$ref": "#/definitions/procedureNode"
           }
         },
         "legacy_text": {
@@ -1424,7 +1434,7 @@
         "control_points": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/coordPair"
+            "$ref": "#/definitions/coordPair"
           },
           "minItems": 2
         }
@@ -1438,7 +1448,7 @@
       "type": "object",
       "properties": {
         "curve": {
-          "$ref": "#/$defs/curve"
+          "$ref": "#/definitions/curve"
         },
         "point_indices": {
           "type": "array",
@@ -1496,7 +1506,7 @@
           "type": "integer"
         },
         "data": {
-          "$ref": "#/$defs/imageData"
+          "$ref": "#/definitions/imageData"
         }
       },
       "required": [
@@ -1543,39 +1553,39 @@
         "points": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/marcherPoint"
+            "$ref": "#/definitions/marcherPoint"
           }
         },
         "continuities": {
           "type": "object",
           "description": "Continuity data keyed by symbol name. Each key must be a valid marcher symbol.",
           "propertyNames": {
-            "$ref": "#/$defs/symbolEnum"
+            "$ref": "#/definitions/symbolEnum"
           },
           "additionalProperties": {
-            "$ref": "#/$defs/continuity"
+            "$ref": "#/definitions/continuity"
           }
         },
         "print_continuity": {
-          "$ref": "#/$defs/printContinuity"
+          "$ref": "#/definitions/printContinuity"
         },
         "fermata": {
           "type": "array",
           "description": "Pairs of Beat to fermata time in seconds",
           "items": {
-            "$ref": "#/$defs/fermataPair"
+            "$ref": "#/definitions/fermataPair"
           }
         },
         "background_images": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/imageInfo"
+            "$ref": "#/definitions/imageInfo"
           }
         },
         "curves_with_assignments": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/curveAssignment"
+            "$ref": "#/definitions/curveAssignment"
           }
         }
       },
@@ -1603,20 +1613,20 @@
     "labels_and_instruments": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/labelAndInstrument"
+        "$ref": "#/definitions/labelAndInstrument"
       }
     },
     "sheets": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/sheet"
+        "$ref": "#/definitions/sheet"
       }
     },
     "mode": {
-      "$ref": "#/$defs/showMode"
+      "$ref": "#/definitions/showMode"
     },
     "media": {
-      "$ref": "#/$defs/media"
+      "$ref": "#/definitions/media"
     },
     "selection_list": {
       "type": "array",

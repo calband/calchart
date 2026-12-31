@@ -191,6 +191,8 @@ void CalChartApp::InitAppAsServer()
         CLASSINFO(CalChartDoc), CLASSINFO(CalChartView));
     (void)new wxDocTemplate(mDocManager, "CalChart Show", "*.shw2", "", "shw2", "CalChart Doc", "CalChart View",
         CLASSINFO(CalChartDoc), CLASSINFO(CalChartView));
+    (void)new wxDocTemplate(mDocManager, "Compressed CalChart Show", "*.shw2.gz", "", "gz", "CalChart Doc",
+        "CalChart View", CLASSINFO(CalChartDoc), CLASSINFO(CalChartView));
 
     mHelpManager = std::make_unique<HelpManager>();
     mPrintDialogData = std::make_unique<wxPrintDialogData>();
