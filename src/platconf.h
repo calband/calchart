@@ -43,7 +43,7 @@
 
 // Wildcard in file selector
 #define FILE_WILDCARDS                                                                                                 \
-    wxT("All shows (*.shw;*.mas)|*.shw;*.mas|New shows (*.shw)|*.shw|Old shows "                                       \
+    wxT("All shows (*.shw;*.shw2;*.shw2.gz;*.mas)|*.shw;*.shw2;*.shw2.gz;*.mas|New shows (*.shw)|*.shw|Old shows "     \
         "(*.mas)|*.mas")
 #define FILE_SAVE_WILDCARDS wxT("New shows (*.shw)|*.shw")
 

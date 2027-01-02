@@ -84,6 +84,8 @@ add_library(
   CalChartSheet.h
   CalChartShow.cpp
   CalChartShow.h
+  CalChartShowJsonIO.cpp
+  CalChartShowJsonIO.h
   CalChartShowJsonValidator.cpp
   CalChartShowJsonValidator.h
   CalChartShowMode.cpp

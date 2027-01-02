@@ -24,3 +24,10 @@ features have keystroke commands also.
 
 Use the icons just above the stuntsheet display area to navigate through the show.
 
+## Exporting shw2
+
+Use **Export to shw2...** to export a show as JSON. The default `.shw2.gz`
+file is gzip-compressed; decompress it to view the formatted JSON in a text
+editor. Select the `.shw2` file type to export uncompressed JSON instead.
+CalChart can open either format and saves changes in the same format.
+

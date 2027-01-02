@@ -524,6 +524,7 @@ private:
     // points are currently being moved.
     CalChart::Configuration& mConfig;
     std::unique_ptr<CalChart::Show> mShow;
+    wxString mSavingFilename;
     std::optional<CalChart::Animation> mAnimation;
     CalChart::Select mSelect = CalChart::Select::Box;
     CalChart::MoveMode mCurrentMove = CalChart::MoveMode::Normal;

@@ -41,6 +41,7 @@
 #include "CalChartPreferences.h"
 #include "CalChartSheet.h"
 #include "CalChartShow.h"
+#include "CalChartShowJsonIO.h"
 #include "CalChartShowMode.h"
 #include "CalChartSplash.h"
 #include "CalChartToolBar.h"
@@ -566,21 +567,31 @@ void CalChartFrame::OnExportShw2File()
         return;
     }
 
-    auto showTitle = GetShow()->GetTitle().ToStdString();
+    auto showTitle = GetShow()->GetTitle();
     if (showTitle.empty()) {
         showTitle = "untitled";
     }
 
-    wxFileDialog saveFileDialog(this, _("Save shw2 file"), "", showTitle + ".shw2", "shw2 files (*.shw2)|*.shw2",
-        wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
+    wxFileDialog saveFileDialog(this, _("Save shw2 file"), "", showTitle + ".shw2.gz",
+        "Compressed shw2 files (*.shw2.gz)|*.shw2.gz|shw2 files (*.shw2)|*.shw2", wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
 
     if (saveFileDialog.ShowModal() == wxID_CANCEL) {
         return;
     }
 
-    auto o = std::ofstream(std::filesystem::path{ saveFileDialog.GetPath().ToStdString() });
-
-    o << std::setw(0) << GetShow()->toJSON() << std::endl;
+    try {
+        auto path = saveFileDialog.GetPath();
+        auto json = CalChart::FormatShowJson(GetShow()->toJSON());
+        auto data = path.Lower().EndsWith(".gz") ? CalChart::GzipShowJson(json) : std::move(json);
+        auto output = std::ofstream(std::filesystem::path{ path.utf8_string() }, std::ios::binary);
+        output.write(data.data(), static_cast<std::streamsize>(data.size()));
+        output.close();
+        if (!output) {
+            throw std::runtime_error("Unable to write the show file");
+        }
+    } catch (std::exception const& error) {
+        wxMessageBox(wxString::FromUTF8(error.what()), _("Export failed"), wxOK | wxICON_ERROR, this);
+    }
 }
 
 void CalChartFrame::OnCmdPreferences(wxCommandEvent&)

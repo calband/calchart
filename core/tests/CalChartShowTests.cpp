@@ -1,9 +1,11 @@
 #include "CalChartShow.h"
+#include "CalChartShowJsonIO.h"
 #include "CalChartShowJsonValidator.h"
 #include "ccvers.h"
 #include <catch2/catch_test_macros.hpp>
 #include <fstream>
 #include <nlohmann/json.hpp>
+#include <sstream>
 
 using namespace CalChart;
 using namespace CalChart::Parser;
@@ -87,6 +89,44 @@ TEST_CASE("RoundTrip", "CalChartShowTests")
         && std::equal(blank_show_data.begin(), blank_show_data.end(), re_read_show_data.begin());
     (void)is_equal;
     CHECK(is_equal);
+}
+
+TEST_CASE("Readable show JSON and gzip round trip", "CalChartShowTests")
+{
+    auto mode = ShowMode::GetDefaultShowMode();
+    auto show = Show::Create(mode, { { "A\"1", "trumpet" }, { "B2", "clarinet" } }, 2);
+    auto json = show->toJSON();
+    auto formatted = FormatShowJson(json);
+
+    CHECK(nlohmann::json::parse(formatted) == json);
+    CHECK(formatted.find("\"points\": [\n") != std::string::npos);
+    auto const& points = json.at("sheets").at(0).at("points");
+    CHECK(formatted.find(points.at(0).dump() + ",\n") != std::string::npos);
+    CHECK(formatted.find(points.at(1).dump() + "\n") != std::string::npos);
+
+    auto schemas = LoadLatestShowSchema();
+    for (auto const& data : { formatted, GzipShowJson(formatted) }) {
+        std::istringstream input(data);
+        auto loaded = Show::Create(mode, input, schemas);
+        CHECK(loaded->toJSON() == json);
+    }
+
+    auto half = formatted.size() / 2;
+    auto concatenated = GzipShowJson(std::string_view(formatted).substr(0, half))
+        + GzipShowJson(std::string_view(formatted).substr(half));
+    std::istringstream input(concatenated);
+    CHECK(Show::Create(mode, input, schemas)->toJSON() == json);
+}
+
+TEST_CASE("Invalid gzip shows fail to load", "CalChartShowTests")
+{
+    auto mode = ShowMode::GetDefaultShowMode();
+    auto compressed = GzipShowJson(R"({"formatVersion":1})");
+    SECTION("truncated") { compressed.pop_back(); }
+    SECTION("corrupted checksum") { compressed.back() ^= 1; }
+    SECTION("trailing data") { compressed += "junk"; }
+    std::istringstream input(compressed);
+    CHECK_THROWS(Show::Create(mode, input, LoadLatestShowSchema()));
 }
 
 TEST_CASE("RoundTripWithNumberLabelDescription", "CalChartShowTests")
