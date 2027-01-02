@@ -55,6 +55,7 @@ std::vector<std::unique_ptr<Cont::Procedure>> ParseContinuity(
         if (parsecontinuity() == 0) {
             return std::move(ParsedContinuity);
         }
+        ParsedContinuity.clear();
         if (correction && correction->mContinuityParseCorrectionHandler) {
             // give the user a chance to correct.
             thisParse = correction->mContinuityParseCorrectionHandler(std::string("Could not parse line ")

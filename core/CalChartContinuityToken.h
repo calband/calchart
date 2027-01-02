@@ -174,7 +174,7 @@ struct Drawable {
 };
 
 // helper to set the parent
-template <typename P, typename T, typename... Ts> void SetParentPtr_helper(P parent, T& t, Ts&... ts);
+template <typename P, typename T, typename... Ts> auto SetParentPtr_helper(P parent, T& t, Ts&... ts) -> void;
 
 template <typename T> auto uniquify(T* p) { return std::unique_ptr<std::remove_pointer_t<decltype(p)>>(p); }
 
@@ -185,31 +185,36 @@ public:
     Token();
     virtual ~Token() = default;
     virtual auto ToString() const -> std::string;
-    void SetParentPtr(Token* p) { parent_ptr = p; }
+    // Returns canonical continuity text without source locations. Throws for incomplete or unrepresentable tokens.
+    [[nodiscard]] virtual auto ToContGram() const -> std::string;
+    auto SetParentPtr(Token* p) -> void { parent_ptr = p; }
     auto GetLine() const { return line; }
     auto GetCol() const { return col; }
-    void SetSourceLocation(uint32_t sourceLine, uint32_t sourceCol)
+    auto SetSourceLocation(uint32_t sourceLine, uint32_t sourceCol) -> void
     {
         line = sourceLine;
         col = sourceCol;
     }
-    virtual void replace(Token const* which, std::unique_ptr<Token> v);
+    virtual auto replace(Token const* which, std::unique_ptr<Token> v) -> void;
 
     [[nodiscard]] virtual auto Serialize() const -> std::vector<std::byte>;
-    virtual Reader Deserialize(Reader);
+    virtual auto Deserialize(Reader) -> Reader;
 
 protected:
     Token* parent_ptr = nullptr;
 
-    friend bool operator==(Token const& lhs, Token const& rhs);
-    virtual bool is_equal(Token const& other) const { return line == other.line && col == other.col; }
+    friend auto operator==(Token const& lhs, Token const& rhs) -> bool;
+    virtual auto is_equal(Token const& other) const -> bool { return line == other.line && col == other.col; }
 
 private:
     uint32_t line, col;
     static constexpr auto NumParts = 0;
 };
 
-inline bool operator==(Token const& lhs, Token const& rhs) { return (typeid(lhs) == typeid(rhs)) && lhs.is_equal(rhs); }
+inline auto operator==(Token const& lhs, Token const& rhs) -> bool
+{
+    return (typeid(lhs) == typeid(rhs)) && lhs.is_equal(rhs);
+}
 
 class Point : public Token {
     using super = Token;
@@ -223,14 +228,15 @@ public:
         return result;
     }
 
-    virtual Coord Get(Animate::Compile const& anim) const;
+    virtual auto Get(Animate::Compile const& anim) const -> Coord;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    virtual auto GetDrawable() const -> Drawable;
     [[nodiscard]] virtual auto toJSON() const -> nlohmann::json;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<Point>;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
 
 private:
     static constexpr auto NumParts = 0;
@@ -247,12 +253,13 @@ public:
         return result;
     }
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<PointUnset>;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
 
 private:
     static constexpr auto NumParts = 0;
@@ -270,14 +277,15 @@ public:
         return result;
     }
 
-    virtual Coord Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> Coord override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<StartPoint>;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
 
 private:
     static constexpr auto NumParts = 0;
@@ -295,14 +303,15 @@ public:
         return result;
     }
 
-    virtual Coord Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> Coord override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<NextPoint>;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
 
 private:
     static constexpr auto NumParts = 0;
@@ -321,17 +330,18 @@ public:
         return result;
     }
 
-    virtual Coord Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> Coord override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<RefPoint>;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         return super::is_equal(other) && refnum == dynamic_cast<RefPoint const&>(other).refnum;
     }
@@ -350,12 +360,12 @@ public:
     Value() = default;
     virtual auto clone() const -> std::unique_ptr<Value> = 0;
 
-    virtual float Get(Animate::Compile const& anim) const = 0;
+    virtual auto Get(Animate::Compile const& anim) const -> float = 0;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const = 0;
+    virtual auto GetDrawable() const -> Drawable = 0;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] virtual auto toJSON() const -> nlohmann::json = 0;
 
 private:
@@ -373,12 +383,12 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const&) const override { return 0; }
+    auto Get(Animate::Compile const&) const -> float override { return 0; }
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
+    auto GetDrawable() const -> Drawable override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ValueUnset>;
 
@@ -399,17 +409,18 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> float override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ValueFloat>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         return super::is_equal(other) && val == dynamic_cast<ValueFloat const&>(other).val;
     }
@@ -432,17 +443,18 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> float override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ValueDefined>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         return super::is_equal(other) && val == dynamic_cast<ValueDefined const&>(other).val;
     }
@@ -474,18 +486,19 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> float override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ValueAdd>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ValueAdd const&>(other);
         return super::is_equal(other) && (*val1 == *der_other.val1) && (*val2 == *der_other.val2);
@@ -518,18 +531,19 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> float override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ValueSub>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ValueSub const&>(other);
         return super::is_equal(other) && (*val1 == *der_other.val1) && (*val2 == *der_other.val2);
@@ -562,18 +576,19 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> float override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ValueMult>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ValueMult const&>(other);
         return super::is_equal(other) && (*val1 == *der_other.val1) && (*val2 == *der_other.val2);
@@ -606,18 +621,19 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> float override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ValueDiv>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ValueDiv const&>(other);
         return super::is_equal(other) && (*val1 == *der_other.val1) && (*val2 == *der_other.val2);
@@ -649,18 +665,19 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> float override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ValueNeg>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         return super::is_equal(other) && (*val == *dynamic_cast<ValueNeg const&>(other).val);
     }
@@ -681,12 +698,13 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> float override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ValueREM>;
 
@@ -707,18 +725,19 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const& anim) const override;
-    void Set(Animate::Compile& anim, float v);
+    auto Get(Animate::Compile const& anim) const -> float override;
+    auto Set(Animate::Compile& anim, float v) -> void;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ValueVar>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         return super::is_equal(other) && (varnum == dynamic_cast<ValueVar const&>(other).varnum);
     }
@@ -739,12 +758,13 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const&) const override { return 0; }
+    auto Get(Animate::Compile const&) const -> float override { return 0; }
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ValueVarUnset>;
 
@@ -773,18 +793,19 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> float override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<FuncDir>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         return super::is_equal(other) && (*pnt == *dynamic_cast<FuncDir const&>(other).pnt);
     }
@@ -816,18 +837,19 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> float override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<FuncDirFrom>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<FuncDirFrom const&>(other);
         return super::is_equal(other) && (*pnt_start == *der_other.pnt_start) && (*pnt_end == *der_other.pnt_end);
@@ -859,18 +881,19 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> float override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<FuncDist>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         return super::is_equal(other) && (*pnt == *dynamic_cast<FuncDist const&>(other).pnt);
     }
@@ -902,18 +925,19 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> float override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<FuncDistFrom>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<FuncDistFrom const&>(other);
         return super::is_equal(other) && (*pnt_start == *der_other.pnt_start) && (*pnt_end == *der_other.pnt_end);
@@ -947,18 +971,19 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> float override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<FuncEither>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<FuncEither const&>(other);
         return super::is_equal(other) && (*dir1 == *der_other.dir1) && (*dir2 == *der_other.dir2)
@@ -992,18 +1017,19 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> float override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<FuncOpp>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         return super::is_equal(other) && (*dir == *dynamic_cast<FuncOpp const&>(other).dir);
     }
@@ -1036,18 +1062,19 @@ public:
         return result;
     }
 
-    virtual float Get(Animate::Compile const& anim) const override;
+    auto Get(Animate::Compile const& anim) const -> float override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<FuncStep>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<FuncStep const&>(other);
         return super::is_equal(other) && (*numbeats == *der_other.numbeats) && (*blksize == *der_other.blksize)
@@ -1067,13 +1094,13 @@ public:
     Procedure() = default;
     virtual auto clone() const -> std::unique_ptr<Procedure> = 0;
 
-    virtual void Compile(Animate::Compile& anim) = 0;
+    virtual auto Compile(Animate::Compile& anim) -> void = 0;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const = 0;
-    virtual bool IsValid() const { return true; }
+    virtual auto GetDrawable() const -> Drawable = 0;
+    virtual auto IsValid() const -> bool { return true; }
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
 
     [[nodiscard]] virtual auto toJSON() const -> nlohmann::json = 0;
     static auto FromJSON(nlohmann::json const& json) -> std::unique_ptr<Procedure>;
@@ -1089,13 +1116,13 @@ public:
         result->SetSourceLocation(GetLine(), GetCol());
         return result;
     }
-    virtual void Compile(Animate::Compile&) override { }
+    auto Compile(Animate::Compile&) -> void override { }
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual bool IsValid() const override { return false; }
+    auto GetDrawable() const -> Drawable override;
+    auto IsValid() const -> bool override { return false; }
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcUnset>;
 
@@ -1120,20 +1147,21 @@ public:
     }
     auto clone() const -> std::unique_ptr<Procedure> override;
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcSet>;
 
     struct ReplaceError_NotAVar : std::exception { };
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcSet const&>(other);
         return super::is_equal(other) && (*var == *der_other.var) && (*val == *der_other.val);
@@ -1156,18 +1184,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcBlam>;
 
 protected:
     // we use the assumption that we've already checked that the types match before calling.
-    virtual bool is_equal(Token const& other) const override { return super::is_equal(other) && true; }
+    auto is_equal(Token const& other) const -> bool override { return super::is_equal(other) && true; }
 
 private:
     static constexpr auto NumParts = 0;
@@ -1194,18 +1223,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcClose>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcClose const&>(other);
         return super::is_equal(other) && (*dir == *der_other.dir);
@@ -1244,18 +1274,19 @@ public:
         return result;
     }
 
-    void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcCM>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcCM const&>(other);
         return super::is_equal(other) && (*pnt1 == *der_other.pnt1) && (*pnt2 == *der_other.pnt2)
@@ -1292,18 +1323,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcDMCM>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcDMCM const&>(other);
         return super::is_equal(other) && (*pnt1 == *der_other.pnt1) && (*pnt2 == *der_other.pnt2)
@@ -1337,18 +1369,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcDMHS>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcDMHS const&>(other);
         return super::is_equal(other) && (*pnt == *der_other.pnt);
@@ -1381,18 +1414,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcEven>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcEven const&>(other);
         return super::is_equal(other) && (*stps == *der_other.stps) && (*pnt == *der_other.pnt);
@@ -1425,18 +1459,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcEWNS>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcEWNS const&>(other);
         return super::is_equal(other) && (*pnt == *der_other.pnt);
@@ -1474,18 +1509,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcFountain>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         if (!super::is_equal(other)) {
             return false;
@@ -1534,18 +1570,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcFM>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcFM const&>(other);
         return super::is_equal(other) && (*stps == *der_other.stps) && (*dir == *der_other.dir);
@@ -1577,18 +1614,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcFMTO>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcFMTO const&>(other);
         return super::is_equal(other) && (*pnt == *der_other.pnt);
@@ -1620,18 +1658,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcGrid>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcGrid const&>(other);
         return super::is_equal(other) && (*grid == *der_other.grid);
@@ -1665,18 +1704,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcHSCM>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcHSCM const&>(other);
         return super::is_equal(other) && (*pnt1 == *der_other.pnt1) && (*pnt2 == *der_other.pnt2)
@@ -1710,18 +1750,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcHSDM>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcHSDM const&>(other);
         return super::is_equal(other) && (*pnt == *der_other.pnt);
@@ -1753,18 +1794,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcMagic>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcMagic const&>(other);
         return super::is_equal(other) && (*pnt == *der_other.pnt);
@@ -1801,18 +1843,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcMarch>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         if (!super::is_equal(other)) {
             return false;
@@ -1855,18 +1898,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcMT>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcMT const&>(other);
         return super::is_equal(other) && (*numbeats == *der_other.numbeats) && (*dir == *der_other.dir);
@@ -1898,18 +1942,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcMTRM>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcMTRM const&>(other);
         return super::is_equal(other) && (*dir == *der_other.dir);
@@ -1941,18 +1986,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
     static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcNSEW>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcNSEW const&>(other);
         return super::is_equal(other) && (*pnt == *der_other.pnt);
@@ -1986,18 +2032,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
-    static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcRotate>;
+    [[nodiscard]] static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcRotate>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcRotate const&>(other);
         return super::is_equal(other) && (*ang == *der_other.ang) && (*stps == *der_other.stps)
@@ -2032,18 +2079,19 @@ public:
         return result;
     }
 
-    virtual void Compile(Animate::Compile& anim) override;
+    auto Compile(Animate::Compile& anim) -> void override;
     auto ToString() const -> std::string override;
-    virtual Drawable GetDrawable() const override;
-    virtual void replace(Token const* which, std::unique_ptr<Token> v) override;
+    [[nodiscard]] auto ToContGram() const -> std::string override;
+    auto GetDrawable() const -> Drawable override;
+    auto replace(Token const* which, std::unique_ptr<Token> v) -> void override;
 
     [[nodiscard]] auto Serialize() const -> std::vector<std::byte> override;
-    virtual Reader Deserialize(Reader) override;
+    auto Deserialize(Reader) -> Reader override;
     [[nodiscard]] auto toJSON() const -> nlohmann::json override;
-    static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcStandAndPlay>;
+    [[nodiscard]] static auto fromJSON(nlohmann::json const& json) -> std::unique_ptr<ProcStandAndPlay>;
 
 protected:
-    virtual bool is_equal(Token const& other) const override
+    auto is_equal(Token const& other) const -> bool override
     {
         auto&& der_other = dynamic_cast<ProcStandAndPlay const&>(other);
         return super::is_equal(other) && (*numbeats == *der_other.numbeats) && (*dir == *der_other.dir);
@@ -2055,26 +2103,27 @@ private:
 };
 
 // this is the top level Deserialization function
-std::tuple<std::unique_ptr<Procedure>, Reader> DeserializeProcedure(Reader);
+auto DeserializeProcedure(Reader) -> std::tuple<std::unique_ptr<Procedure>, Reader>;
 
 // helper for setting the parent pointer
-template <typename P> void SetParentPtr_helper(P) { }
+template <typename P> auto SetParentPtr_helper(P) -> void { }
 
-template <typename P, typename T> void SetParentPtr_helper(P parent, T& t)
+template <typename P, typename T> auto SetParentPtr_helper(P parent, T& t) -> void
 {
     if (t) {
         t->SetParentPtr(parent);
     }
 }
 
-template <typename P, typename T, typename... Ts> void SetParentPtr_helper(P parent, T& t, Ts&... ts)
+template <typename P, typename T, typename... Ts> auto SetParentPtr_helper(P parent, T& t, Ts&... ts) -> void
 {
     SetParentPtr_helper(parent, t);
     SetParentPtr_helper(parent, ts...);
 }
 
 // helper for some dynamic casting
-template <typename Derived, typename Base> std::unique_ptr<Derived> dynamic_unique_ptr_cast(std::unique_ptr<Base>&& p)
+template <typename Derived, typename Base>
+auto dynamic_unique_ptr_cast(std::unique_ptr<Base>&& p) -> std::unique_ptr<Derived>
 {
     if (Derived* result = dynamic_cast<Derived*>(p.get())) {
         p.release();
@@ -2085,7 +2134,7 @@ template <typename Derived, typename Base> std::unique_ptr<Derived> dynamic_uniq
 
 // helper function that examines each pointer to see if it shuold be replaced, and then replace it.
 // making sure to clean things up a the end.
-template <typename R, typename UP, typename T> void replace_helper2(R replace, UP& new_value, T& t)
+template <typename R, typename UP, typename T> auto replace_helper2(R replace, UP& new_value, T& t) -> void
 {
     if (t.get() == replace) {
         using Derived = typename T::element_type;
@@ -2102,14 +2151,14 @@ template <typename R, typename UP, typename T> void replace_helper2(R replace, U
 }
 
 template <typename R, typename UP, typename T, typename... Ts>
-void replace_helper2(R replace, UP& new_value, T& t, Ts&... ts)
+auto replace_helper2(R replace, UP& new_value, T& t, Ts&... ts) -> void
 {
     replace_helper2(replace, new_value, t);
     replace_helper2(replace, new_value, ts...);
 }
 
 template <int N, typename P, typename R, typename UP, typename T, typename... Ts>
-void replace_helper(P parent, R replace, UP& new_value, T& t, Ts&... ts)
+auto replace_helper(P parent, R replace, UP& new_value, T& t, Ts&... ts) -> void
 {
     static_assert(N == (sizeof...(Ts) + 1));
     replace_helper2(replace, new_value, t, ts...);

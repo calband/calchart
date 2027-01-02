@@ -54,8 +54,8 @@ std::vector<std::unique_ptr<CalChart::Cont::Procedure>> ParsedContinuity;
 	/* Reserved word definitions */
 %}
 %token rwP rwNP rwR rwREM rwSP rwDOF rwDOH
-%token pBLAM pCOUNTERMARCH pDMCM pDMHS pEVEN pEWNS pFOUNTAIN pFM pFMTO
-%token pGRID pHSDM pHSCM pMAGIC pMARCH pMT pMTRM pNSEW pROTATE
+%token pBLAM pCLOSERM pCOUNTERMARCH pDMCM pDMHS pEVEN pEWNS pFOUNTAIN pFM pFMTO
+%token pGRID pHSDM pHSCM pMAGIC pMARCH pMT pMTRM pNSEW pROTATE pSTANDANDPLAY
 %token fDIR fDIRFROM fDIST fDISTFROM fEITHER fOPP fSTEP
 %token UNKNOWN_TOKEN
 
@@ -84,12 +84,13 @@ std::vector<std::unique_ptr<CalChart::Cont::Procedure>> ParsedContinuity;
 	CalChart::Cont::ValueVar *var;
 }
 
-%type <list> proc_list
 %type <proc> procedure
 %type <pnt> point
 %type <value> value
 %type <value> function
 %type <var> varvalue
+
+%destructor { delete $$; } procedure point value function varvalue
 
 %right UNARY    /* a psuedo terminal used only for unary - precedence */
 %left '+' '-' '*' '/'
@@ -108,6 +109,8 @@ procedure
 		{ $$ = new CalChart::Cont::ProcSet($1, $3); }
 	| pBLAM
 		{ $$ = new CalChart::Cont::ProcBlam(); }
+	| pCLOSERM value
+		{ $$ = new CalChart::Cont::ProcClose($2); }
 	| pCOUNTERMARCH point point value value value value
 		{ $$ = new CalChart::Cont::ProcCM($2, $3, $4, $5, $6, $7); }
 	| pDMCM point point value
@@ -146,6 +149,8 @@ procedure
 		{ $$ = new CalChart::Cont::ProcNSEW($2); }
 	| pROTATE value value point
 		{ $$ = new CalChart::Cont::ProcRotate($2, $3, $4); }
+	| pSTANDANDPLAY value value
+		{ $$ = new CalChart::Cont::ProcStandAndPlay($2, $3); }
 	;
 
 point

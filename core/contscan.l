@@ -126,6 +126,7 @@ COMMENT		"#"[^\n\f]*
 "DM"		yylval.d = CalChart::Cont::CC_DM; ReturnToken(DEFINECONST);
 "BLAM"		ReturnToken(pBLAM);
 "CLOSE"		ReturnToken(pMT);
+"CLOSERM"	ReturnToken(pCLOSERM);
 "COUNTERMARCH"	ReturnToken(pCOUNTERMARCH);
 "DMCM"		ReturnToken(pDMCM);
 "DMHS"		ReturnToken(pDMHS);
@@ -143,6 +144,7 @@ COMMENT		"#"[^\n\f]*
 "MTRM"		ReturnToken(pMTRM);
 "NSEW"		ReturnToken(pNSEW);
 "ROTATE"	ReturnToken(pROTATE);
+"STANDANDPLAY"	ReturnToken(pSTANDANDPLAY);
 "DIR"		ReturnToken(fDIR);
 "DIRFROM"	ReturnToken(fDIRFROM);
 "DIST"		ReturnToken(fDIST);

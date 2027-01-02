@@ -1,4 +1,5 @@
 #include "CalChartContinuity.h"
+#include "CalChartTypes.h"
 #include <catch2/catch_test_macros.hpp>
 #include <nlohmann/json.hpp>
 
@@ -12,6 +13,33 @@ struct Continuity_values {
 };
 
 bool Check_Continuity(Continuity const&, Continuity_values const&) { return true; }
+}
+
+TEST_CASE("Continuity parser cleans up after errors", "[continuity][parser]")
+{
+    for (auto const* text : {
+             "STANDANDPLAY 4",
+             "COUNTERMARCH P SP",
+             "A =",
+             "MT STEP(2 4 R1",
+             "MT (1 + 2) * 3",
+             "BLAM MT DIR(NP) +",
+         }) {
+        INFO(text);
+        CHECK_THROWS_AS(Continuity(text), std::runtime_error);
+    }
+
+    auto attempts = 0;
+    auto handlers = ParseErrorHandlers{};
+    handlers.mContinuityParseCorrectionHandler
+        = [&attempts](std::string const&, std::string const&, int, int) -> std::string {
+        ++attempts;
+        return "MT 4 N";
+    };
+    auto const corrected = Continuity("BLAM STANDANDPLAY 4", &handlers);
+    CHECK(attempts == 1);
+    REQUIRE(corrected.GetParsedContinuity().size() == 1);
+    CHECK(corrected.toJSON().at("procedures").at(0).at("type") == "ProcMT");
 }
 
 TEST_CASE("ContinuitySerializedTests", "CalChartShowTests")
